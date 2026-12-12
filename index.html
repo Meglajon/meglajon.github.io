@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meglajon · projects</title>
+<meta name="description" content="Games, apps and tools made by Meglajon, all in one place.">
+<meta name="theme-color" content="#1d1a17">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e8a54b'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' font-family='Georgia,serif' fill='%231d1a17'%3EM%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #1d1a17;
+    --card: #2a2622;
+    --card-hover: #332e29;
+    --line: #3d3731;
+    --text: #f3ece3;
+    --muted: #b5aa9c;
+    --accent: #e8a54b;
+    --accent-text: #1d1a17;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+
+  header { padding: 64px 0 28px; }
+  h1 {
+    margin: 0 0 8px;
+    font: 700 clamp(2.2rem, 5vw, 3.4rem)/1.1 Georgia, "Times New Roman", serif;
+    letter-spacing: -0.01em;
+  }
+  h1 span { color: var(--accent); }
+  .intro { margin: 0; color: var(--muted); font-size: 1.1rem; max-width: 40em; }
+
+  nav.jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  nav.jump a {
+    text-decoration: none; padding: 6px 14px; border: 1px solid var(--line);
+    border-radius: 999px; color: var(--muted); font-size: 0.95rem;
+  }
+  nav.jump a:hover, nav.jump a:focus-visible { border-color: var(--accent); color: var(--text); }
+
+  section { padding: 26px 0 10px; }
+  h2 {
+    margin: 0 0 16px; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600;
+  }
+  .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+
+  .card {
+    display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); overflow: hidden; transition: background .15s, transform .15s;
+  }
+  .card:hover { background: var(--card-hover); transform: translateY(-2px); }
+  .shot { display: block; aspect-ratio: 16 / 9; background: #14110f; }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .shot.blank {
+    display: flex; align-items: center; justify-content: center;
+    font: 700 3rem Georgia, serif; color: var(--line);
+  }
+  .body { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 20px; flex: 1; }
+  .kind { font-size: 0.8rem; color: var(--accent); font-weight: 600; letter-spacing: .04em; }
+  h3 { margin: 0; font-size: 1.3rem; line-height: 1.25; }
+  .body p { margin: 0; color: var(--muted); }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 10px; }
+  .btn {
+    display: inline-block; text-decoration: none; font-weight: 600; font-size: 0.95rem;
+    padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line);
+  }
+  .btn.main { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .btn.main:hover, .btn.main:focus-visible { filter: brightness(1.08); }
+  .btn:not(.main):hover, .btn:not(.main):focus-visible { border-color: var(--muted); }
+  .note { font-size: 0.85rem; color: var(--muted); }
+
+  footer { padding: 40px 0 56px; color: var(--muted); font-size: 0.9rem; }
+  footer a { color: var(--text); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span>Meglajon</span>'s projects</h1>
+    <p class="intro">Games, apps and tools I've made. Everything below runs in your browser
+      unless it says otherwise. Pick one and have a go.</p>
+    <nav class="jump" id="jump" aria-label="Jump to a section"></nav>
+  </header>
+
+  <main id="sections"></main>
+
+  <footer>
+    <p>All the code is on <a id="github-link" href="https://github.com/Meglajon">GitHub</a>.</p>
+  </footer>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   YOUR PROJECTS. To add one, copy a block, change the words and links,
+   and put a 800 x 450 picture in the images folder (or leave image out).
+   Projects with a GitHub Pages site that aren't listed here still show up
+   by themselves under "More", so nothing new gets lost.
+   ------------------------------------------------------------------ */
+const USER = "Meglajon";
+
+const SECTIONS = [
+  {
+    title: "Games",
+    projects: [
+      {
+        repo: "hollowlog",
+        name: "Journey Through Hollow Log",
+        kind: "Platformer",
+        text: "The spider queen has captured your woodlouse family. Roll, swim and climb " +
+              "through the Hollow Log to rescue them.",
+        image: "images/hollowlog.jpg",
+        links: [{ label: "Play", url: "https://meglajon.github.io/hollowlog/" }],
+      },
+      {
+        repo: "fox-and-the-seasons",
+        name: "Fox & the Seasons",
+        kind: "Platformer",
+        text: "A cosy hand-drawn platformer: help Fennel the fox wake up the seasons of " +
+              "Foxhollows. Art and music made entirely in code.",
+        image: "images/fox-and-the-seasons.jpg",
+        links: [
+          { label: "Play", url: "https://meglajon.github.io/fox-and-the-seasons/" },
+          { label: "Watch the trailer", url: "https://meglajon.github.io/fox-and-the-seasons/media/trailer.mp4" },
+        ],
+      },
+      {
+        repo: "Ancestry3D",
+        name: "Ancestry: A Battle in Time",
+        kind: "Family history game",
+        text: "Load your family tree (a GEDCOM file) and drive through the towns and years " +
+              "your ancestors lived in, or walk among them in a 3D garden.",
+        image: "images/ancestry.jpg",
+        links: [
+          { label: "Play the story", url: "https://meglajon.github.io/Ancestry3D/" },
+          { label: "Garden & galaxy", url: "https://meglajon.github.io/Ancestry3D/explore.html" },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Apps & tools",
+    projects: [
+      {
+        repo: "StretchYaLegs",
+        name: "Stretch Ya Legs",
+        kind: "Phone app",
+        text: "Fresh air, made easy. Finds a 30–60 minute walk on paths, not pavements, " +
+              "with a café or pub stop and parking sorted.",
+        image: "images/stretchyalegs.jpg",
+        links: [{ label: "Open the app", url: "https://meglajon.github.io/StretchYaLegs/" }],
+      },
+      {
+        repo: "Hearth",
+        name: "Hearth",
+        kind: "Windows desktop app",
+        text: "A home toolbox for the PC: sort tens of thousands of photos fast (even with " +
+              "the drive unplugged), build photo books and keep on top of email.",
+        image: "images/hearth.jpg",
+        links: [
+          { label: "Download", url: "https://github.com/Meglajon/Hearth/archive/refs/heads/main.zip" },
+          { label: "How to install", url: "https://github.com/Meglajon/Hearth#setting-up-once" },
+        ],
+        note: "Runs on your PC, not in the browser.",
+      },
+    ],
+  },
+];
+
+/* ------------------------------------------------------------------ building the page */
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === "class") node.className = value;
+    else node.setAttribute(key, value);
+  }
+  for (const child of children) {
+    if (child !== null && child !== undefined) node.append(child);
+  }
+  return node;
+}
+
+function slug(text) {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function card(project) {
+  const main = project.links && project.links[0];
+  const picture = project.image
+    ? el("a", { class: "shot", href: main ? main.url : codeUrl(project.repo), tabindex: "-1",
+                "aria-hidden": "true" },
+         el("img", { src: project.image, alt: "", loading: "lazy", width: "800", height: "450" }))
+    : el("div", { class: "shot blank", "aria-hidden": "true" }, project.name.charAt(0));
+  const links = el("div", { class: "links" });
+  (project.links || []).forEach((link, i) => {
+    links.append(el("a", { class: i === 0 ? "btn main" : "btn", href: link.url }, link.label));
+  });
+  if (project.repo) links.append(el("a", { class: "btn", href: codeUrl(project.repo) }, "Code"));
+  return el("article", { class: "card" },
+    picture,
+    el("div", { class: "body" },
+      project.kind ? el("div", { class: "kind" }, project.kind) : null,
+      el("h3", {}, project.name),
+      el("p", {}, project.text || ""),
+      project.note ? el("div", { class: "note" }, project.note) : null,
+      links));
+}
+
+function codeUrl(repo) {
+  return `https://github.com/${USER}/${repo}`;
+}
+
+function addSection(title, projects) {
+  const id = slug(title);
+  const grid = el("div", { class: "grid" }, ...projects.map(card));
+  document.getElementById("sections").append(
+    el("section", { id, "aria-labelledby": id + "-title" },
+      el("h2", { id: id + "-title" }, title), grid));
+  document.getElementById("jump").append(el("a", { href: "#" + id }, title));
+}
+
+SECTIONS.forEach(section => addSection(section.title, section.projects));
+document.getElementById("github-link").href = `https://github.com/${USER}`;
+
+/* ------------------------------------------------------------------ anything not listed above
+   Asks GitHub for the public projects. Ones with a GitHub Pages site that aren't in
+   SECTIONS are added under "More". If GitHub can't be reached the page just stays as it is. */
+const listed = new Set(SECTIONS.flatMap(s => s.projects.map(p => (p.repo || "").toLowerCase())));
+listed.add(`${USER}.github.io`.toLowerCase());
+
+fetch(`https://api.github.com/users/${USER}/repos?per_page=100&sort=pushed`)
+  .then(response => (response.ok ? response.json() : []))
+  .then(repos => {
+    const extra = repos
+      .filter(r => !r.fork && !r.archived && r.has_pages && !listed.has(r.name.toLowerCase()))
+      .map(r => ({
+        repo: r.name,
+        name: r.name.replace(/[-_]+/g, " "),
+        kind: "New",
+        text: r.description || "",
+        links: [{ label: "Open", url: r.homepage || `https://${USER.toLowerCase()}.github.io/${r.name}/` }],
+      }));
+    if (extra.length) addSection("More", extra);
+  })
+  .catch(() => { /* offline or rate-limited: the listed projects are enough */ });
+</script>
+</body>
+</html>
