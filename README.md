@@ -19,9 +19,18 @@ them to the list, so nothing gets missed.
 
 ## Making it live
 
-1. On GitHub, open this repository's **Settings**, scroll to the bottom (Danger Zone),
-   choose **Change visibility** and make it **Public**.
-2. Still in Settings, open **Pages** and check **Source** says *Deploy from a branch*,
-   branch **main**, folder **/ (root)**.
+Do this in a web browser (Edge or Chrome) on github.com. GitHub Desktop can't change it.
+
+1. Go to https://github.com/Meglajon/meglajon.github.io (signed in).
+2. Click **⚙ Settings** in the row of tabs under the repository name. If the window is
+   narrow and there's no Settings tab, click **···** at the end of the tabs, then
+   **Settings**.
+3. Scroll right to the bottom of that page to the red **Danger Zone** box. Next to
+   "Change repository visibility", click **Change visibility**, then choose **Make public**.
+4. Confirm the repository name, click **I have read and understand these effects**,
+   then **Make this repository public**.
+5. In the left-hand list (under "Code and automation"), click **Pages**. Under
+   "Build and deployment", set **Source** to *Deploy from a branch*, pick **main** and
+   **/ (root)**, then click **Save**.
 
 After a minute or two the page is at https://meglajon.github.io/.
