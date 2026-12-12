@@ -26,10 +26,10 @@ Do this in a web browser (Edge or Chrome) on github.com. GitHub Desktop can't ch
    narrow and there's no Settings tab, click **···** at the end of the tabs, then
    **Settings**.
 3. Scroll right to the bottom of that page to the red **Danger Zone** box. Next to
-   "Change repository visibility", click **Change visibility**, then choose **Make public**.
+   "Change repository visibility", click **Change visibility**, then choose **Public**.
 4. Confirm the repository name, click **I have read and understand these effects**,
    then **Make this repository public**.
-5. In the left-hand list (under "Code and automation"), click **Pages**. Under
+5. In the left-hand list (under "Code, planning, and automation"), click **Pages**. Under
    "Build and deployment", set **Source** to *Deploy from a branch*, pick **main** and
    **/ (root)**, then click **Save**.
 
