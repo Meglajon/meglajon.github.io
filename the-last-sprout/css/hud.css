@@ -1,0 +1,241 @@
+/* The wrapping-paper band across the top, and the controls over the garden. */
+
+.hud {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+  padding: 8px max(16px, calc(50vw - 480px)) 14px;
+  background: var(--cranberry);
+  color: var(--icing);
+}
+
+/* A run of icing drips along the bottom edge of the band. */
+.hud::after {
+  position: absolute;
+  inset: calc(100% - 7px) 0 auto;
+  height: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='18'%3E%3Cpath d='M0 0h96v7c-4 7-11 7-15 0-4 13-15 14-19 1-4 5-10 5-14 0-4 10-14 10-18 0-4 6-11 6-14-1C12 15 3 14 0 7z' fill='%23fff'/%3E%3C/svg%3E") repeat-x;
+  content: "";
+  pointer-events: none;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-level {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-level b {
+  margin-right: 4px;
+  font: 400 22px/1 var(--display);
+}
+
+.hud-time {
+  font: 400 26px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--cranberry-deep);
+}
+
+.icon-button svg {
+  width: 24px;
+  height: 24px;
+}
+
+.icon-button[aria-pressed="true"] .sound-off,
+.icon-button[aria-pressed="false"] .sound-on {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- Health */
+
+.health {
+  position: relative;
+  flex: 1;
+  height: 26px;
+  overflow: hidden;
+  border: 3px solid var(--icing);
+  border-radius: 13px;
+  background: var(--cranberry-deep);
+}
+
+.health-fill {
+  height: 100%;
+  background: repeating-linear-gradient(115deg, #fff 0 12px, #ffd3da 12px 24px);
+  transition: clip-path 0.18s ease-out;
+}
+
+.health.is-low .health-fill {
+  background: repeating-linear-gradient(115deg, var(--gold) 0 12px, #ffdf91 12px 24px);
+}
+
+.health-figure {
+  position: absolute;
+  inset: 0;
+  color: var(--icing);
+  font: 800 15px/20px var(--body);
+  text-align: center;
+  -webkit-text-stroke: 4px var(--cranberry-deep);
+  paint-order: stroke fill;
+}
+
+.lives {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 800;
+}
+
+.lives svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+
+/* ---------------------------------------------------------------- Garden */
+
+.stage {
+  position: relative;
+  grid-row: 2;
+  overflow: hidden;
+}
+
+#garden {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.danger-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(closest-side, transparent 78%, rgb(200 0 40 / 0.42) 135%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.banner {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 8px 20px 8px 12px;
+  border-radius: 18px;
+  background: var(--icing);
+  box-shadow: 0 5px 0 rgb(35 48 92 / 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -16px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.banner.is-showing {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.banner svg {
+  flex: none;
+  width: 54px;
+  height: 54px;
+}
+
+.banner b {
+  display: block;
+  font: 400 21px/1.1 var(--display);
+}
+
+.boosts {
+  position: absolute;
+  bottom: 18px;
+  left: 16px;
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.boosts li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 6px;
+  border-radius: 14px;
+  background: var(--icing);
+  font-weight: 800;
+}
+
+.boosts svg {
+  width: 28px;
+  height: 28px;
+}
+
+.globe {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 92px;
+  height: 92px;
+  padding: 9px;
+  border-radius: 50%;
+  background: conic-gradient(var(--cranberry) calc(var(--charge, 0) * 360deg), #fff 0);
+  box-shadow: 0 5px 0 rgb(35 48 92 / 0.32);
+}
+
+.globe-picture {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cream);
+}
+
+.globe-picture svg {
+  width: 56px;
+  height: 56px;
+  opacity: 0.45;
+}
+
+.globe.is-ready {
+  background: var(--gold);
+  animation: globe-ready 0.7s ease-in-out infinite alternate;
+}
+
+.globe.is-ready svg {
+  opacity: 1;
+}
+
+@keyframes globe-ready {
+  to {
+    transform: scale(1.1) rotate(5deg);
+  }
+}
+
+[data-screen="title"] .hud {
+  display: none;
+}
+
+[data-screen="title"] .globe,
+[data-screen="title"] .boosts,
+[data-screen="title"] .banner {
+  visibility: hidden;
+}

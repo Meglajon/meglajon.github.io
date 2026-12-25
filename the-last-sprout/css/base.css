@@ -1,0 +1,125 @@
+/* Colours, type and the parts shared by every screen.
+   The game is one snowy scene, so it keeps the same palette in both themes. */
+
+:root {
+  color-scheme: light;
+
+  --cranberry: #b3152e;
+  --cranberry-deep: #7f0d20;
+  --icing: #fff;
+  --cream: #fff6e5;
+  --sprout: #8cc63f;
+  --sprout-deep: #3f7a14;
+  --gold: #f3b93f;
+  --ink: #1d1b2e;
+  --ink-soft: #55516b;
+  --snow: #d9e4f7;
+
+  --display: "Lilita One", "Arial Black", sans-serif;
+  --body: Nunito, system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--snow);
+  color: var(--ink);
+  font: 600 16px/1.45 var(--body);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 4px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.big-button {
+  width: 100%;
+  min-height: 60px;
+  border-radius: 16px;
+  background: var(--sprout);
+  box-shadow: 0 6px 0 var(--sprout-deep);
+  color: #14290a;
+  font: 400 28px/1 var(--display);
+}
+
+.big-button:hover {
+  background: #9ad64b;
+}
+
+.big-button:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--sprout-deep);
+}
+
+.big-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.quiet-button {
+  min-height: 48px;
+  background: none;
+  color: var(--cranberry);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

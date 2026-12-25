@@ -14,6 +14,9 @@ Everything is in `index.html`. Near the top of the `<script>` part there's a lis
 * `image` is a picture in the `images` folder, 800 × 450 pixels. Leave it out and the card
   shows the first letter of the name instead.
 
+The Last Sprout is the one game kept inside this repository, in the `the-last-sprout`
+folder, so it has no `repo` line. Its own README explains how the code is laid out.
+
 New projects with a GitHub Pages site turn up on their own under **More** until you add
 them to the list, so nothing gets missed.
 

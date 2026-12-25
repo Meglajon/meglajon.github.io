@@ -1,0 +1,10 @@
+{
+  "name": "the-last-sprout",
+  "version": "1.0.0",
+  "description": "A Christmas tower survival game. No build step, no dependencies.",
+  "type": "module",
+  "scripts": {
+    "start": "npx http-server . -o",
+    "balance": "node tools/simulate.js"
+  }
+}
