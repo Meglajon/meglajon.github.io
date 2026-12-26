@@ -41,9 +41,15 @@ export const PIECES = {
          : -1 + 0.36 * (1 - ease(between(u, 0.74, 0.86)))) },
   l: { name: 'Log', len: [4, 7, 20], high: [0.2, 0.35, 0.7], rise: 0,
        shape: (u, n, len = 7) => Math.sqrt(Math.max(0, 1 - ((u - 0.5) * len / 0.55) ** 2)) },
-  c: { name: 'Rocks', len: [6, 14, 40], high: [0.2, 0.4, 0.8], count: [3, 6, 14], rise: 0,
+  c: { name: 'Rocks', len: [6, 14, 40], high: [0.2, 0.5, 1.1], count: [3, 6, 14], rise: 0,
        shape: (u, n) => hump(u, n) * (0.55 + 0.45 * Math.sin(u * n * 7.3 + 1)) },
   z: { name: 'Boost strip', len: [4, 8, 20], shape: () => 0, rise: 0, tip: 'Fires you forward' },
+  // high is how tall the loop is. bike.js does the riding round it.
+  q: { name: 'Loop', len: [16, 22, 40], high: [6, 8, 13], shape: () => 0, rise: 0, tip: 'Needs a fast run-up' },
+  a: { name: 'Rainbow', len: [16, 32, 60], high: [1.5, 4.5, 9], rise: 0, shape: u => hump(u, 1) },
+  e: { name: 'Tyres', len: [5, 10, 30], high: [0.2, 0.4, 0.8], count: [2, 6, 14], rise: 0, shape: hump, tip: 'Bouncy' },
+  x: { name: 'Boulder', len: [5, 9, 24], high: [0.6, 1.5, 3.5], rise: 0,
+       shape: u => ease(between(u, 0, 0.36)) * ease(between(1 - u, 0, 0.36)) * (0.93 + 0.07 * Math.sin(u * 23)) },
   y: { name: 'Drawn', hidden: true, len: [1, 30, 60], rise: 0, shape: () => 0 },
   m: { name: 'Mud', len: [4, 10, 40], shape: () => 0, rise: 0, tip: 'Slows you down' },
 };
@@ -73,12 +79,13 @@ const clamp = (v, [lo, , hi]) => Math.min(hi, Math.max(lo, v));
 
 export function newPiece(type) {
   const p = PIECES[type];
-  return { type, len: p.len[1], high: p.high ? p.high[1] : 0, count: p.count ? p.count[1] : 1, star: 0 };
+  return { type, len: p.len[1], high: p.high ? p.high[1] : 0, count: p.count ? p.count[1] : 1, star: 0, flip: false };
 }
 
 // A star hangs over the middle of a piece (or its starAt), this many metres above the ground there.
 export const STAR = [1, 2.2, 9];
 export function starFor(piece) {
+  if (piece.type === 'q') return Math.min(STAR[2], Math.round((piece.high - 0.9) * 10) / 10);
   const p = PIECES[piece.type], at = p.starAt || 0.5; let top = -Infinity;
   for (let u = 0.5; u <= 0.8; u += 0.02) top = Math.max(top, heightAt(piece, u));
   return Math.round((2.2 + Math.max(0, top - heightAt(piece, at))) * 10) / 10;
@@ -87,13 +94,14 @@ export function starFor(piece) {
 // Keeps a piece's sizes inside what the game allows.
 export function tidyPiece(piece) {
   const p = PIECES[piece.type];
-  if (piece.type === 'y') return { ...piece, star: piece.star ? Math.round(clamp(piece.star, STAR) * 10) / 10 : 0 };
+  if (piece.type === 'y') return { ...piece, star: piece.star ? Math.round(clamp(piece.star, STAR) * 10) / 10 : 0, flip: !!piece.flip };
   return {
     type: piece.type,
     len: Math.round(clamp(piece.len, p.len)),
     high: p.high ? Math.round(clamp(piece.high, p.high) * 10) / 10 : 0,
     count: p.count ? Math.round(clamp(piece.count, p.count)) : 1,
     star: piece.star ? Math.round(clamp(piece.star, STAR) * 10) / 10 : 0,
+    flip: !!piece.flip && piece.type !== 'q',        // hangs upside down from the ceiling
   };
 }
 
@@ -108,10 +116,12 @@ export function surprise(random = Math.random) {
   };
   add('f'); let level = 0;
   for (let i = 0; i < 4; i++) {
-    add(pick(['r', 's', 'l', 'w', 'b', 'c'])); add(pick(['t', 'g', 's', 'k', 't', 'h']));
+    add(pick(['r', 's', 'l', 'w', 'b', 'c', 'e', 'x', 'a'])); add(pick(['t', 'g', 's', 'k', 't', 'h']));
     add('f'); if (random() < 0.35) add('z');
     if (level > 0) { add(pick(['o', 'd', 'j'])); level--; } else if (random() < 0.75) { add(pick(['u', 'p'])); level++; }
     if (random() < 0.3) add('m');
+    if (i === 1 && random() < 0.6) { add('z'); add('q', 0.1); add('f'); }
+    if (i === 2 && random() < 0.6) { add('f'); for (const t of ['f', pick(['s', 'r', 'e']), 'f']) { add(t); pieces.at(-1).flip = true; if (t === 'f') pieces.at(-1).len = 20; } add('f'); }
   }
   add('f'); return pieces;
 }

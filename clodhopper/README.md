@@ -23,6 +23,9 @@ Times come from the player's own phone, so they are for fun: a determined cheat 
 
 - Land a flip for half a tank of boost, or land cleanly from a big jump for a little.
 - Stars are extra targets. Add one to any piece in the editor and set its height.
+- **Upside down** hangs a stretch of track from the ceiling. The bike rolls over at the rainbow
+  gate and rides it wheels-up. Any piece can be turned over, and you can draw on the ceiling too.
+- **Loop** needs a run-up. Tyres are bouncy. The Sweets scenery has lollipops to collect.
 - Medals unlock the Flea 125 (2 medals) and the Bullock 450 (5 medals).
 - **Surprise me** in the editor makes up a track to start from.
 

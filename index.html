@@ -45,6 +45,25 @@
   }
   nav.jump a:hover, nav.jump a:focus-visible { border-color: var(--accent); color: var(--text); }
 
+  .top { display: flex; align-items: center; margin-bottom: 14px; justify-content: space-between; gap: 22px; }
+  .qr {
+    flex: none; width: clamp(104px, 22vw, 150px); padding: 0; border: 0; border-radius: 12px; overflow: hidden;
+    background: #fff; color: #1d1a17; cursor: pointer; font: 600 0.8rem/1.2 system-ui, sans-serif;
+  }
+  .qr img { display: block; width: 100%; height: auto; }
+  .qr span { display: block; padding: 0 6px 8px; }
+  dialog.scan {
+    border: 0; border-radius: var(--radius); padding: 20px; background: #fff; color: #1d1a17; text-align: center;
+    width: min(420px, calc(100% - 28px));
+  }
+  dialog.scan::backdrop { background: #000c; }
+  dialog.scan img { display: block; width: 100%; height: auto; }
+  dialog.scan p { margin: 4px 0 14px; font-weight: 600; overflow-wrap: anywhere; }
+  dialog.scan button {
+    font: inherit; font-weight: 600; padding: 10px 24px; border: 0; border-radius: 10px;
+    background: var(--accent); color: var(--accent-text); cursor: pointer;
+  }
+
   section { padding: 26px 0 10px; }
   h2 {
     margin: 0 0 16px; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase;
@@ -86,7 +105,13 @@
 <body>
 <div class="wrap">
   <header>
-    <h1><span>Meglajon</span>'s projects</h1>
+    <div class="top">
+      <h1><span>Meglajon</span>'s projects</h1>
+      <button class="qr" id="qr" aria-haspopup="dialog">
+        <img src="images/qr.svg" alt="QR code for this page" width="150" height="150">
+        <span>Scan to open</span>
+      </button>
+    </div>
     <p class="intro">Games, apps and tools I've made. Everything below runs in your browser
       unless it says otherwise. Pick one and have a go.</p>
     <nav class="jump" id="jump" aria-label="Jump to a section"></nav>
@@ -98,6 +123,12 @@
     <p>All the code is on <a id="github-link" href="https://github.com/Meglajon">GitHub</a>.</p>
   </footer>
 </div>
+
+<dialog class="scan" id="scan" aria-label="QR code for this page">
+  <img src="images/qr.svg" alt="QR code for meglajon.github.io" width="380" height="380">
+  <p>meglajon.github.io</p>
+  <button id="scan-close">Close</button>
+</dialog>
 
 <script>
 /* ------------------------------------------------------------------
@@ -116,7 +147,8 @@ const SECTIONS = [
         name: "Clodhopper",
         kind: "Motocross game and track editor",
         text: "Build a dirt-bike track in minutes, then send your friends a link. They race the " +
-              "ghost of your ride and send their time back.",
+              "ghost of your ride and send their time back. Now with loops, rainbows and " +
+              "upside-down tracks.",
         image: "images/clodhopper.jpg",
         links: [
           { label: "Play", url: "https://meglajon.github.io/clodhopper/" },
@@ -197,6 +229,12 @@ const SECTIONS = [
     ],
   },
 ];
+
+/* ------------------------------------------------------------------ the QR code: tap it to make it big */
+const scan = document.getElementById("scan");
+document.getElementById("qr").onclick = () => scan.showModal();
+document.getElementById("scan-close").onclick = () => scan.close();
+scan.onclick = event => { if (event.target === scan) scan.close(); };
 
 /* ------------------------------------------------------------------ building the page */
 function el(tag, attrs = {}, ...children) {

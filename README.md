@@ -21,6 +21,9 @@ how the code is laid out.
 New projects with a GitHub Pages site turn up on their own under **More** until you add
 them to the list, so nothing gets missed.
 
+The QR code at the top (`images/qr.svg`) opens https://meglajon.github.io/. Tap it to make it
+big enough to scan across a table. It never needs changing unless the address does.
+
 ## Making it live
 
 Do this in a web browser (Edge or Chrome) on github.com. GitHub Desktop can't change it.

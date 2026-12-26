@@ -1,10 +1,13 @@
 // Colours and roadside scenery for each setting.
 export const THEMES = {
-  farm: { name: 'Farm', sky: ['#4fbbdb', '#c9ecef'], far: '#8fc7a4', near: '#5fa05a', soil: '#a04a22', deep: '#7a3216', deeper: '#54200d', edge: '#d98a4a', tuft: '#5f9a2e', sun: '#fff6c9' },
+  farm: { name: 'Farm', sky: ['#4fbbdb', '#c9ecef'], far: '#8fc7a4', near: '#5fa05a', rainbow: 0.3, soil: '#a04a22', deep: '#7a3216', deeper: '#54200d', edge: '#d98a4a', tuft: '#5f9a2e', sun: '#fff6c9' },
   beach: { name: 'Beach', sky: ['#45b3d8', '#fbe6bf'], far: '#3f97b5', near: '#e2bd78', soil: '#dba557', deep: '#bd8339', deeper: '#946028', edge: '#f7dc9c', tuft: '#8aa04a', sun: '#fffbe0' },
   forest: { name: 'Forest', sky: ['#f0a968', '#fbe3b0'], far: '#8a8a63', near: '#3f6646', soil: '#8a4a2a', deep: '#643019', deeper: '#43200f', edge: '#c07f4c', tuft: '#4d7a35', sun: '#fff3cf' },
+  sweets: { name: 'Sweets', sky: ['#7cc8f4', '#ffe2f0'], far: '#c7b4f3', near: '#86dcbd', soil: '#f18bb6', deep: '#d65f9b', deeper: '#9c3a77', edge: '#ffdcea', tuft: '#ffffff', sun: '#fff3b8', rainbow: 0.75 },
   night: { name: 'Night', sky: ['#1a1230', '#5a2f5c'], far: '#34204a', near: '#24163a', soil: '#8c4526', deep: '#5c2816', deeper: '#3a170c', edge: '#d58a52', tuft: '#5b6a35', sun: '#f3ecff' },
 };
+
+export const RAINBOW = ['#ee4b4b', '#ff9a2e', '#ffe14a', '#4fc36b', '#3f9be8', '#8b62d9'];
 
 export const chance = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -69,8 +72,33 @@ function crowd(c, k) {
   c.fillStyle = '#fff8ec'; c.fillRect(-2.4, 0, 4.8, 0.85); c.fillStyle = '#c4562a'; c.fillRect(-2.4, 0.3, 4.8, 0.25);
 }
 
+// A swirly lollipop, standing on its stick or, with no stick, as something to collect.
+export function lolly(c, r, hue, stick) {
+  if (stick) { c.fillStyle = '#fffdf6'; c.fillRect(-0.09, -stick, 0.18, stick); }
+  const [a, b] = [['#ee4b7e', '#ffffff'], ['#3f9be8', '#fff3b8'], ['#4fc36b', '#ffffff'], ['#ff9a2e', '#fff3b8'], ['#8b62d9', '#ffc9e2']][hue % 5];
+  disc(c, a, 0, 0, r);
+  c.strokeStyle = b; c.lineWidth = r * 0.2; c.lineCap = 'round'; c.beginPath();
+  for (let t = 0; t < 15; t += 0.35) { const q = r * 0.86 * t / 15; c.lineTo(Math.cos(t) * q, Math.sin(t) * q); }
+  c.stroke();
+  c.fillStyle = '#ffffff88'; c.beginPath(); c.ellipse(-r * 0.4, r * 0.45, r * 0.24, r * 0.12, 0.7, 0, 7); c.fill();
+}
+const lollipop = (c, k) => { const tall = 2.4 + k * 2.6; c.save(); c.translate(0, tall); lolly(c, 0.9 + k * 0.7, Math.floor(k * 50), tall); c.restore(); };
+function cane(c) {
+  const path = () => { c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 2.6); c.arc(0.6, 2.6, 0.6, Math.PI, 0, true); c.lineTo(1.2, 2.2); };
+  c.lineCap = 'round'; c.strokeStyle = '#ffffff'; c.lineWidth = 0.36; path(); c.stroke();
+  c.lineCap = 'butt'; c.strokeStyle = '#ee4b4b'; c.setLineDash([0.26, 0.3]); path(); c.stroke(); c.setLineDash([]);
+}
+function gumdrops(c, k) {
+  for (let i = 0; i < 3; i++) {
+    c.fillStyle = RAINBOW[Math.floor(k * 60 + i * 2) % 6]; const x = i * 1.15 - 1.1, tall = 0.9 + chance(k * 9 + i) * 0.5;
+    c.beginPath(); c.moveTo(x - 0.55, 0); c.quadraticCurveTo(x - 0.5, tall, x, tall); c.quadraticCurveTo(x + 0.5, tall, x + 0.55, 0); c.fill();
+    c.fillStyle = '#ffffff77'; c.beginPath(); c.ellipse(x - 0.17, tall * 0.68, 0.09, 0.2, -0.3, 0, 7); c.fill();
+  }
+}
+
 const SETS = {
   farm: [oak, bale, oak, bale, crowd, oak, bale, barn, oak, crowd, bale, oak], beach: [hut, palmGrass, hut, palmGrass, crowd, palmGrass],
+  sweets: [lollipop, gumdrops, lollipop, cane, lollipop, crowd, gumdrops],
   forest: [pine, pine, pine, crowd, pine, bale], night: [lamp, crowd, bale, crowd, pine],
 };
 

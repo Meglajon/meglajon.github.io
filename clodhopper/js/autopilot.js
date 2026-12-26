@@ -7,17 +7,19 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // What the robot does this instant. cap is the speed it aims for.
 function steer(bike, track, cap) {
   const input = { gas: 0, brake: 0, lean: 0 };
+  if (bike.loop === 1 || bike.loop === 2) return { gas: 1, brake: 0, lean: 0 };
+  const g = bike.flip, ground = g < 0 ? track.under : track;
   if (bike.grounded) {
     input.gas = bike.vx < cap ? 1 : 0;
     if (bike.vx > cap + 1.5) input.brake = 1;
-    const tilt = wrap(bike.angle - track.slope(bike.x));
+    const tilt = wrap(bike.angle - ground.slope(bike.x));
     if (tilt > 0.35) input.lean = -1;
     if (tilt < -0.35) input.lean = 1;
     return input;
   }
-  let { x, y, vx, vy } = bike;
-  for (let i = 0; i < 200 && y > track.height(x) + 0.75; i++) { x += vx * 0.02; y += vy * 0.02; vy -= 0.24; }
-  const want = wrap(track.slope(x) - bike.angle) - bike.spin * 0.22;
+  let { x, vx } = bike, y = g * bike.y, vy = g * bike.vy;
+  for (let i = 0; i < 200 && y > ground.height(x) + 0.75; i++) { x += vx * 0.02; y += vy * 0.02; vy -= 0.24; }
+  const want = wrap(ground.slope(x) - bike.angle) - bike.spin * 0.22;
   if (Math.abs(want) > 0.07) input.lean = Math.sign(want);
   input.gas = 1;
   return input;

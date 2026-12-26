@@ -1,6 +1,6 @@
 // The track editor: tap a piece to pick it, drag its handles, tap the palette to add more.
 import { PIECES, STAR, newPiece, tidyPiece, starFor, surprise, riseOf } from './pieces.js';
-import { Track, writeLayout, readLayout, START_LENGTH, MAX_PIECES } from './track.js';
+import { Track, writeLayout, readLayout, START_LENGTH, MAX_PIECES, GAP } from './track.js';
 import { drawOver, smoothPiece, LONGEST } from './sketch.js';
 import { THEMES } from './scenery.js';
 import { drawWorld, profile } from './draw.js';
@@ -62,10 +62,11 @@ export class Editor {
   get active() { return document.body.dataset.screen === 'edit'; }
 
   buildPalette() {
-    for (const [type, p] of Object.entries(PIECES)) {
-      if (p.hidden) continue;
-      const piece = newPiece(type), track = new Track([piece]), button = document.createElement('button');
-      button.innerHTML = profile(track, type === 'm' ? 'night' : 'farm', START_LENGTH - 1, START_LENGTH + piece.len + 1, 2.1);
+    const order = ['f', 'u', 'd', 's', 'q', '~', 'a', 'e', 'c', 'x'];
+    for (const type of [...order, ...Object.keys(PIECES).filter(k => !order.includes(k) && !PIECES[k].hidden)]) {
+      const p = PIECES[type] || { name: 'Upside down' }, piece = type === '~' ? { ...newPiece('f'), len: 40, flip: true } : newPiece(type);
+      const track = new Track([piece]), button = document.createElement('button');
+      button.innerHTML = profile(track, type === 'm' ? 'night' : type === 'a' ? 'sweets' : 'farm', START_LENGTH - 1, START_LENGTH + piece.len + 1, 2.1);
       button.append(p.name); button.dataset.piece = type;
       button.onclick = () => this.add(type);
       $('palette').append(button);
@@ -89,7 +90,10 @@ export class Editor {
   }
   add(type) {
     if (!this.room()) return;
-    this.pieces.splice(this.picked + 1, 0, newPiece(type)); this.picked++; this.commit(true);
+    // New pieces join on the same way up as the one before them.
+    const piece = type === '~' ? { ...newPiece('f'), len: 40, flip: true } : newPiece(type);
+    if (type !== 'q' && type !== '~') piece.flip = !!this.pieces[this.picked]?.flip;
+    this.pieces.splice(this.picked + 1, 0, piece); this.picked++; this.commit(true);
   }
   // Runs when the button has had a moment to say it is busy.
   busy(id, work) {
@@ -139,7 +143,7 @@ export class Editor {
 
   show() {
     const s = this.track.spans[this.picked]; if (!s) return;
-    this.view.x = (s.x + s.end) / 2; this.view.y = s.level + riseOf(s.piece) / 2;
+    this.view.x = (s.x + s.end) / 2; this.view.y = s.piece.flip ? s.level + GAP / 2 : s.level + riseOf(s.piece) / 2;
   }
   fit() {
     this.view.scale = Math.max(1.5, Math.min(22, this.canvas.clientWidth / (this.track.finish + 12)));
@@ -174,6 +178,11 @@ export class Editor {
     const toggle = document.createElement('button'); toggle.className = 'star-toggle'; toggle.textContent = piece.star ? 'Remove star' : 'Add a star'; toggle.setAttribute('aria-pressed', !!piece.star);
     toggle.onclick = () => { piece.star = piece.star ? 0 : starFor(piece); this.commit(); };
     box.append(toggle);
+    if (piece.type !== 'q') {
+      const turn = document.createElement('button'); turn.className = 'star-toggle'; turn.textContent = piece.flip ? 'Right way up' : 'Turn upside down'; turn.setAttribute('aria-pressed', !!piece.flip);
+      turn.onclick = () => { piece.flip = !piece.flip; this.commit(); };
+      box.append(turn);
+    }
     if (kind.tip) box.append(kind.tip + '.');
   }
 
@@ -185,10 +194,11 @@ export class Editor {
   handles() {
     const s = this.track.spans[this.picked]; if (!s) return {};
     if (s.piece.type === 'y') return {};
-    const p = peak[s.piece.type], out = { len: [s.end, s.level + riseOf(s.piece)] };
+    const p = peak[s.piece.type], way = s.piece.flip ? -1 : 1, base = s.level + (s.piece.flip ? GAP : 0), out = { len: [s.end, base + way * riseOf(s.piece)] };
+    if (s.piece.type === 'q') { out.high = [(s.x + s.end) / 2, s.level + s.piece.high]; return out; }
     if (PIECES[s.piece.type].high) {
       const u = PIECES[s.piece.type].count ? 0.5 / s.piece.count : p.at;
-      out.high = [s.x + s.piece.len * Math.min(u, 0.93), s.level + s.piece.high * p.value];
+      out.high = [s.x + s.piece.len * Math.min(u, 0.93), base + way * s.piece.high * p.value];
     }
     return out;
   }
@@ -222,7 +232,7 @@ export class Editor {
     this.drawing = on; document.body.dataset.draw = on; $('draw').textContent = on ? 'Done' : 'Draw'; $('draw').setAttribute('aria-pressed', on);
     if (on) {
       this.view.scale = Math.min(24, Math.max(this.canvas.clientWidth / 46, this.view.scale));
-      const s = this.track.spans[this.picked]; this.view.x = s ? s.end : this.track.finish; this.view.y = (s ? s.level + riseOf(s.piece) : this.track.endLevel) + 1;
+      const s = this.track.spans[this.picked]; this.view.x = s ? s.end : this.track.finish; this.view.y = (s ? s.level + riseOf(s.piece) * (s.piece.flip ? 0 : 1) : this.track.endLevel) + (s?.piece.flip ? GAP - 1 : 1);
     }
   }
   wy(py) { return this.view.y + (this.canvas.clientHeight * this.view.level - py) / this.view.scale; }
@@ -270,7 +280,7 @@ export class Editor {
     h.moved = true;
     if (!h.grab) { this.view.x = Math.max(-5, Math.min(this.track.length, h.view.x - dx)); this.view.y = h.view.y - dy; return; }
     const piece = this.pieces[this.picked];
-    if (h.grab === 'high') piece.high = h.start.high + dy * Math.sign(peak[piece.type].value);
+    if (h.grab === 'high') piece.high = h.start.high + dy * (piece.flip ? -1 : 1) * (piece.type === 'q' ? 1 : Math.sign(peak[piece.type].value));
     else piece.len = h.start.len + dx;
     Object.assign(piece, tidyPiece(piece)); this.rebuild(); this.refresh();
   }
@@ -296,7 +306,7 @@ export class Editor {
         }
         if (!s || this.drawing) return;
         ctx.strokeStyle = '#e4f222'; ctx.lineWidth = Math.max(5, 0.22 * m); ctx.lineCap = 'round'; ctx.beginPath();
-        for (let x = s.x; x <= s.end; x += Math.max(0.15, 2 / m)) ctx.lineTo(sx(x), sy(this.track.height(x)));
+        for (let x = s.x; x <= s.end; x += Math.max(0.15, 2 / m)) ctx.lineTo(sx(x), sy(this.track.rideHeight(Math.min(x, s.end - 0.01))));
         ctx.stroke();
         const knob = (x, y, turn) => {
           ctx.save(); ctx.translate(x, y); ctx.rotate(turn);

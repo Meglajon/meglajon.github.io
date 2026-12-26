@@ -41,7 +41,7 @@ function card(entry) {
   view.append(el('span', { class: 'words' },
     el('strong', {}, entry.name), el('span', { class: 'best' }, medal ? el('i', { class: 'medal ' + medal, title: medal }) : null, time ? clock(time) : 'Not ridden'),
     el('span', {}, `${Math.round(track.finish)} m${entry.author ? ' · by ' + entry.author : ''}`),
-    track.stars.length ? el('span', { class: 'best' }, `★ ${Math.min(track.stars.length, store.extra(entry.layout).stars || 0)}/${track.stars.length}`) : null));
+    track.stars.length ? el('span', { class: 'best' }, `${entry.theme === 'sweets' ? '🍭' : '★'} ${Math.min(track.stars.length, store.extra(entry.layout).stars || 0)}/${track.stars.length}`) : null));
   const node = el('article', { class: 'card' }, view);
   if (entry.mine) node.append(el('div', { class: 'acts' },
     el('button', { onclick: () => edit(entry) }, 'Edit'), el('button', { onclick: () => share(entry) }, 'Share'),
@@ -118,11 +118,11 @@ function startRide(entry, from = null) {
   reset(); go('ride');
 }
 function reset() {
-  Object.assign(ride, { bike: new Bike(ride.track, ride.from ?? 4, kind), ticks: 0, stars: new Set(), flips: 0, shake: 0, running: false, done: false, path: [], passed: ride.from ?? 4, crashWait: 0, view: null });
+  Object.assign(ride, { bike: new Bike(ride.track, ride.from ?? 4, kind), ticks: 0, stars: new Set(), flips: 0, loops: 0, shake: 0, running: false, done: false, path: [], passed: ride.from ?? 4, crashWait: 0, view: null });
   $('shout').className = 'shout'; starCount();
   $('hint').textContent = ride.from === null ? 'Hold Gas to start the clock' : 'Testing from here';
 }
-function starCount() { const all = ride.track.stars.length; $('star-count').textContent = all ? `★ ${ride.stars.size}/${all}` : ''; }
+function starCount() { const all = ride.track.stars.length; $('star-count').textContent = all ? `${ride.entry.theme === 'sweets' ? '🍭' : '★'} ${ride.stars.size}/${all}` : ''; }
 function shout(text) { const s = $('shout'); s.textContent = text; s.className = 'shout'; void s.offsetWidth; s.className = 'shout on'; }
 const FLIPS = ['', '', 'Double ', 'Triple '];
 function tick() {
@@ -133,23 +133,25 @@ function tick() {
   const firing = bike.boosting; bike.step(input);
   if (bike.boosting && !firing) whoosh();
   if (bike.event && !r.done) {
-    const { flips, back, clean } = bike.event; r.flips += flips;
-    if (flips) { shout(`${FLIPS[Math.min(3, flips)]}${back ? 'backflip' : 'front flip'}${clean ? ', clean' : ''}!`.replace(/^./, x => x.toUpperCase())); cheer(); }
+    const { flips = 0, back, clean, loop, over } = bike.event; r.flips += flips;
+    if (over) { whoosh(); shout(bike.flip < 0 ? 'Upside down!' : 'Right way up!'); }
+    else if (loop) { r.loops++; shout('Loop the loop!'); cheer(); }
+    else if (flips) { shout(`${FLIPS[Math.min(3, flips)]}${back ? 'backflip' : 'front flip'}${clean ? ', clean' : ''}!`.replace(/^./, x => x.toUpperCase())); cheer(); }
     else if (clean) shout('Clean landing');
   }
   if (!bike.crashed && !r.done) r.track.stars.forEach((s, i) => {
     if (!r.stars.has(i) && Math.hypot(s.x - bike.x, s.y - bike.y) < REACH) { r.stars.add(i); ding(); starCount(); }
   });
   if (bike.landing > 6) r.shake = Math.min(1, bike.landing * 0.07);
-  if (bike.landing > 3) { thump(bike.landing); puff(bike.x, bike.y - 0.7, Math.min(14, bike.landing * 1.5), 2); }
+  if (bike.landing > 3) { thump(bike.landing); puff(bike.x, bike.y - 0.7 * bike.flip, Math.min(14, bike.landing * 1.5), 2); }
   if (bike.wheels[0].down && input.gas && Math.random() < (bike.boosting ? 0.25 : 0.12)) puff(...bike.world(-0.8, -0.7), 1, 1.6);
   if (!before && bike.crashed) {
     crunch(); r.crashWait = 1.15; puff(bike.x, bike.y, 16, 3);
-    bike.thrown = { x: bike.x, y: bike.y + 0.3, vx: bike.vx * 0.9 + 1, vy: Math.max(3, bike.vy * 0.4 + 4), angle: bike.angle };
+    bike.thrown = { x: bike.x, y: bike.y + 0.3 * bike.flip, vx: bike.vx * 0.9 + 1, vy: bike.flip * Math.max(3, bike.flip * bike.vy * 0.4 + 4), angle: bike.angle };
   }
   if (bike.thrown) {
-    const t = bike.thrown; t.vy -= 12 * DT; t.x += t.vx * DT; t.y += t.vy * DT; t.angle -= t.vx * 0.5 * DT;
-    if (t.y < r.track.height(t.x) + 0.35) { t.y = r.track.height(t.x) + 0.35; t.vy = Math.abs(t.vy) * 0.3; t.vx *= 0.96; }
+    const t = bike.thrown, g = bike.flip, floor = x => (g < 0 ? r.track.under : r.track).height(x) + 0.35; t.vy -= g * 12 * DT; t.x += t.vx * DT; t.y += t.vy * DT; t.angle -= t.vx * 0.5 * DT;
+    if (g * t.y < floor(t.x)) { t.y = g * floor(t.x); t.vy = g * Math.abs(t.vy) * 0.3; t.vx *= 0.96; }
     if ((r.crashWait -= DT) <= 0) { bike.thrown = null; bike.place(r.passed); }
     return;
   }
@@ -170,7 +172,7 @@ function finish() {
   const reply = !entry.mine && whole ? el('button', { onclick: () => challenge(entry, time, sentRide) }, entry.friend ? 'Send your time back' : 'Challenge a friend') : null;
   const board = whole ? store.rivalsOn(entry.layout).filter(x => !entry.mine || x.name !== entry.author) : [], mineBest = whole ? store.best(entry.layout) || time : 0;
   const rows = board.length ? [...board, { name: 'You', time: mineBest, you: true }].sort((a, b) => a.time - b.time) : [];
-  const extras = [r.track.stars.length && whole ? `${r.stars.size} of ${r.track.stars.length} stars.` : '', r.flips ? `${r.flips} ${r.flips === 1 ? 'flip' : 'flips'} landed.` : '', newBike ? `You unlocked the ${newBike.name}. It is in the garage.` : ''].filter(Boolean).join(' ');
+  const extras = [r.track.stars.length && whole ? `${r.stars.size} of ${r.track.stars.length} ${entry.theme === 'sweets' ? 'lollipops' : 'stars'}.` : '', r.flips ? `${r.flips} ${r.flips === 1 ? 'flip' : 'flips'} landed.` : '', r.loops ? `${r.loops} ${r.loops === 1 ? 'loop' : 'loops'} ridden.` : '', newBike ? `You unlocked the ${newBike.name}. It is in the garage.` : ''].filter(Boolean).join(' ');
   const again = el('button', { onclick: () => { closeSheet(); reset(); } }, 'Ride again');
   setTimeout(() => {
     if (ride !== r || body.dataset.screen !== 'ride') return;
@@ -250,17 +252,18 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-function ghostAt(path, ticks) {
+function ghostAt(path, ticks, track) {
   const f = ticks / 20, i = Math.floor(f) * 3, k = f - Math.floor(f); if (!path || i + 5 >= path.length) return null;
-  const mix = j => path[i + j] + (path[i + 3 + j] - path[i + j]) * k;
-  return Math.abs(path[i + 3] - path[i]) > 5 ? null : { x: mix(0), y: mix(1), angle: mix(2), lean: 0 };
+  // The lean of the bike changes sign as it turns over, so never blend across a gate.
+  const mix = j => (j === 2 && track && track.hangs(path[i]) !== track.hangs(path[i + 3]) ? path[i + (k < 0.5 ? 2 : 5)] : path[i + j] + (path[i + 3 + j] - path[i + j]) * k);
+  return Math.abs(path[i + 3] - path[i]) > 5 ? null : { x: mix(0), y: mix(1), angle: mix(2), lean: 0, roll: track ? track.roll(mix(0)) : 1, flip: track?.hangs(mix(0)) ? -1 : 1 };
 }
 function follow(view, bike, dt) {
   const scale = Math.max(24, Math.min(36, Math.min(w / 15, w / 26 + 11))) * (1 - Math.min(0.36, Math.max(0, bike.speed - 6) * 0.017));
   const ahead = Math.min(w / scale * 0.3, 1.5 + Math.max(0, bike.vx) * 0.32), level = h > w ? 0.5 : 0.54;
   if (!view) return { x: bike.x + 1.5, y: bike.y, scale, level };
   const k = 1 - Math.exp(-dt * 5);
-  view.x += (bike.x + ahead - view.x) * (1 - Math.exp(-dt * 9)); view.y += (bike.y + Math.max(-5, Math.min(3, (bike.track.height(bike.x + ahead * 1.8) + 0.75 - bike.y) * 0.35)) - view.y) * k; view.scale += (scale - view.scale) * k * 0.5; view.level = level;
+  view.x += (bike.x + ahead - view.x) * (1 - Math.exp(-dt * 9)); view.y += (bike.y + Math.max(-5, Math.min(3, (bike.track.rideHeight(bike.x + ahead * 1.8) + 0.75 * bike.flip - bike.y) * 0.35)) - view.y) * k; view.scale += (scale - view.scale) * k * 0.5; view.level = level;
   return view;
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -275,7 +278,7 @@ function frame(now) {
     for (const p of ride.dust) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 5 * dt; p.life -= dt * 1.5; } ride.dust = ride.dust.filter(p => p.life > 0);
     ride.shake = calm ? 0 : Math.max(0, ride.shake - dt * 3.5);
     const jolt = Math.sin(now * 0.09) * ride.shake * 0.16, seen = { ...ride.view, y: ride.view.y + jolt };
-    drawWorld(c, w, h, seen, { theme: ride.entry.theme, track: ride.track, bike, colour, dust: ride.dust, passed: ride.passed, stars: ride.stars, time: now / 1000, ghost: ghostAt(ride.ghostPath, ride.ticks), ghostName: ride.ghostName });
+    drawWorld(c, w, h, seen, { theme: ride.entry.theme, track: ride.track, bike, colour, dust: ride.dust, passed: ride.passed, stars: ride.stars, time: now / 1000, ghost: ghostAt(ride.ghostPath, ride.ticks, ride.track), ghostName: ride.ghostName });
     $('meter').firstElementChild.style.width = bike.nitro * 100 + '%'; $('boost').classList.toggle('ready', bike.nitro > 0.02);
     $('clock').textContent = clock(ride.ticks * DT); $('progress').style.width = Math.min(100, bike.x / ride.track.finish * 100) + '%';
     engineNote(!bike.thrown && !$('sheet').open, dt, { speed: Math.abs(bike.vx * Math.cos(bike.angle) + bike.vy * Math.sin(bike.angle)), gas: Math.max(bike.gas, bike.boosting ? 1 : 0), airborne: !bike.grounded, boost: bike.boosting });
@@ -285,7 +288,7 @@ function frame(now) {
     if (!demo) { const t = TRACKS[1]; demo = { track: new Track(readLayout(t.layout)), theme: t.theme, path: null }; }
     demo.path = pace[TRACKS[1].id]?.path;
     if (demo.path) { demoTicks += calm ? 0 : dt * 240; if (demoTicks / 20 * 3 > demo.path.length - 9) demoTicks = 0; }
-    const at = ghostAt(demo.path, calm ? 500 : demoTicks) || { x: 6, y: 0.75, angle: 0, lean: 0 };
+    const at = ghostAt(demo.path, calm ? 500 : demoTicks, demo.track) || { x: 6, y: 0.75, angle: 0, lean: 0 };
     const scale = Math.max(24, Math.min(46, w / 15));
     drawWorld(c, w, h, { x: at.x + w / scale * 0.12, y: demo.track.height(at.x) * 0.6 + at.y * 0.4, scale, level: 0.56 }, { theme: demo.theme, track: demo.track, bike: at, colour, passed: -1 });
   }
