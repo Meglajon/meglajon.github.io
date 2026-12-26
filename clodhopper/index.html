@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clodhopper</title>
+  <meta name="claude:search" content="Clodhopper is a side-on motocross game with its own track editor. Ride dirt tracks against a pace rider, build tracks from jumps, whoops and drops, then share them by link or through GitHub. Bright illustrated dirt-bike look, made for phones, keyboard and gamepad.">
+  <meta name="description" content="A free side-on motocross game with a track editor. Build a track, prove you can finish it, then share it with anyone.">
+  <meta name="theme-color" content="#7a3216">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2362c4dd'/%3E%3Cpath d='M0 64V50Q22 48 38 24L42 24Q46 46 64 50V64z' fill='%237a3216'/%3E%3Ccircle cx='24' cy='20' r='9' fill='none' stroke='%23240f07' stroke-width='5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Racing+Sans+One&display=swap">
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body data-screen="menu">
+  <canvas id="stage" aria-label="Motocross track"></canvas>
+
+  <main class="menu" id="menu">
+    <header class="title">
+      <h1>Clodhopper</h1>
+      <p>Build a track. Dare your friends.</p>
+      <div class="row">
+        <button class="big" id="new-track">Build a track</button>
+        <button class="big alt" id="quick-ride">Ride</button>
+      </div>
+    </header>
+    <section class="shelf">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="game" aria-selected="true">Tracks</button>
+        <button role="tab" data-tab="friends" aria-selected="false">Friends</button>
+        <button role="tab" data-tab="mine" aria-selected="false">Mine</button>
+      </div>
+      <div id="shelf-note" class="note"></div>
+      <div id="cards" class="cards"></div>
+      <div class="foot">
+        <div class="swatches" id="swatches" role="group" aria-label="Bike colour"><span>Bike colour</span></div>
+        <button class="plain" id="open-code">Open a track code</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="ride" id="ride">
+    <div class="bar">
+      <button class="icon" id="ride-back" aria-label="Leave the track"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+      <div class="clock"><b id="clock">0.00</b><span id="ride-name"></span></div>
+      <button class="icon" id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M17 8.500q3 3.500 0 7"/><path class="off" d="M17 9.500l5 5m0-5l-5 5"/></svg></button>
+      <button class="icon" id="restart" aria-label="Start again"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.500-5.400M17 2v5h-5"/></svg></button>
+    </div>
+    <div class="progress"><i id="progress"></i></div>
+    <p class="hint" id="hint"></p>
+    <div class="pads">
+      <div class="pad" data-pad="lean"><span data-side="0"><svg viewBox="0 0 24 24"><path d="M19 15A7 7 0 0 0 6 11M5 5v6h6"/></svg>Lean back</span><span data-side="1"><svg viewBox="0 0 24 24"><path d="M5 15A7 7 0 0 1 18 11M19 5v6h-6"/></svg>Lean forward</span></div>
+      <div class="pad go" data-pad="go"><span data-side="0">Brake</span><span data-side="1">Gas</span></div>
+    </div>
+  </div>
+
+  <div class="edit" id="edit">
+    <div class="bar">
+      <button class="icon" id="edit-back" aria-label="Back to the menu"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+      <input id="track-name" maxlength="28" aria-label="Track name" autocomplete="off" spellcheck="false">
+      <button id="test" class="go-button">Test</button>
+      <button id="share" class="share-button">Share</button>
+    </div>
+    <div class="zoom">
+      <button class="icon" id="zoom-in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="icon" id="zoom-out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button class="icon" id="zoom-fit" aria-label="Show the whole track"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div class="desk">
+      <div class="tools">
+        <button id="undo">Undo</button><button id="redo">Redo</button>
+        <button id="left" aria-label="Move piece left">◀ Move</button><button id="right" aria-label="Move piece right">Move ▶</button>
+        <button id="copy">Copy</button><button id="remove">Delete</button><button id="test-here">Test from here</button>
+        <select id="theme" aria-label="Scenery"></select>
+      </div>
+      <div class="sizes" id="sizes"></div>
+      <div class="palette" id="palette" aria-label="Add a piece"></div>
+    </div>
+  </div>
+
+  <dialog id="sheet"><div id="sheet-body"></div></dialog>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
