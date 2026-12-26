@@ -204,8 +204,8 @@ function robotSays(best, piece) {
   sheet(el('h2', {}, 'It can be done'), el('div', { class: 'figure' }, clock(best.time)), el('p', {}, `The robot finished without boost${editor.track.stars.length ? ` and passed ${best.stars.size} of ${editor.track.stars.length} stars` : ''}. You still need to ride it yourself before you share it.`),
     el('button', { class: 'main', onclick: () => { startRide(editor.draft); ride.ghostPath = best.path; ride.ghostName = 'Robot'; } }, 'Race the robot'), el('button', { onclick: closeSheet }, 'Back to the editor'));
 }
-function edit(entry) { startSound(); go('edit'); editor.open(entry); }
-$('edit-back').onclick = () => { go('menu'); tab = 'mine'; shelf(); garage(); $('menu').scrollTop = $('menu').querySelector('.shelf').offsetTop; };
+function edit(entry) { startSound(); editor.sketch(false); go('edit'); editor.open(entry); }
+$('edit-back').onclick = () => { editor.sketch(false); go('menu'); tab = 'mine'; shelf(); garage(); $('menu').scrollTop = $('menu').querySelector('.shelf').offsetTop; };
 
 // Uses the phone's own share menu (WhatsApp, Messages...), or copies when there is none.
 async function sendOut(button, title, text, url) {
@@ -256,18 +256,18 @@ function ghostAt(path, ticks) {
   return Math.abs(path[i + 3] - path[i]) > 5 ? null : { x: mix(0), y: mix(1), angle: mix(2), lean: 0 };
 }
 function follow(view, bike, dt) {
-  const scale = Math.max(24, Math.min(36, Math.min(w / 15, w / 26 + 11))) * (1 - Math.min(0.16, bike.speed * 0.007));
-  const ahead = Math.min(w / scale * 0.24, 1.5 + Math.max(0, bike.vx) * 0.28), level = h > w ? 0.5 : 0.54;
+  const scale = Math.max(24, Math.min(36, Math.min(w / 15, w / 26 + 11))) * (1 - Math.min(0.36, Math.max(0, bike.speed - 6) * 0.017));
+  const ahead = Math.min(w / scale * 0.3, 1.5 + Math.max(0, bike.vx) * 0.32), level = h > w ? 0.5 : 0.54;
   if (!view) return { x: bike.x + 1.5, y: bike.y, scale, level };
   const k = 1 - Math.exp(-dt * 5);
-  view.x += (bike.x + ahead - view.x) * (1 - Math.exp(-dt * 9)); view.y += (bike.y - view.y) * k; view.scale += (scale - view.scale) * k * 0.5; view.level = level;
+  view.x += (bike.x + ahead - view.x) * (1 - Math.exp(-dt * 9)); view.y += (bike.y + Math.max(-5, Math.min(3, (bike.track.height(bike.x + ahead * 1.8) + 0.75 - bike.y) * 0.35)) - view.y) * k; view.scale += (scale - view.scale) * k * 0.5; view.level = level;
   return view;
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let demo = null, demoTicks = 0, last = 0, owed = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+  const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
   const screen = body.dataset.screen;
   if (screen === 'ride' && ride) {
     if (!$('sheet').open || ride.done) { owed += dt; while (owed >= DT) { owed -= DT; tick(); } }
@@ -280,7 +280,7 @@ function frame(now) {
     $('clock').textContent = clock(ride.ticks * DT); $('progress').style.width = Math.min(100, bike.x / ride.track.finish * 100) + '%';
     engineNote(!bike.thrown && !$('sheet').open, dt, { speed: Math.abs(bike.vx * Math.cos(bike.angle) + bike.vy * Math.sin(bike.angle)), gas: Math.max(bike.gas, bike.boosting ? 1 : 0), airborne: !bike.grounded, boost: bike.boosting });
   } else if (screen === 'edit') {
-    const still = new Bike(editor.track); still.y -= 0.03; editor.draw(c, w, h, colour, still);
+    const still = new Bike(editor.track); still.y -= 0.03; editor.draw(c, w, h, colour, still, dt);
   } else {
     if (!demo) { const t = TRACKS[1]; demo = { track: new Track(readLayout(t.layout)), theme: t.theme, path: null }; }
     demo.path = pace[TRACKS[1].id]?.path;

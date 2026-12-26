@@ -1,6 +1,7 @@
 // The track editor: tap a piece to pick it, drag its handles, tap the palette to add more.
-import { PIECES, STAR, newPiece, tidyPiece, starFor, surprise } from './pieces.js';
+import { PIECES, STAR, newPiece, tidyPiece, starFor, surprise, riseOf } from './pieces.js';
 import { Track, writeLayout, readLayout, START_LENGTH, MAX_PIECES } from './track.js';
+import { drawOver, smoothPiece, LONGEST } from './sketch.js';
 import { THEMES } from './scenery.js';
 import { drawWorld, profile } from './draw.js';
 import { saveTrack, rideKey } from './store.js';
@@ -32,9 +33,10 @@ export class Editor {
     $('right').onclick = () => this.move(1);
     $('copy').onclick = () => { if (this.room()) { this.pieces.splice(this.picked + 1, 0, { ...this.pieces[this.picked] }); this.picked++; this.commit(true); } };
     $('remove').onclick = () => { this.pieces.splice(this.picked, 1); this.picked = Math.min(this.picked, this.pieces.length - 1); this.commit(true); };
-    $('test').onclick = () => onTest(null);
+    $('test').onclick = () => { this.sketch(false); onTest(null); };
     $('test-here').onclick = () => onTest(Math.max(4, (this.track.spans[this.picked]?.x ?? START_LENGTH) - 8));
-    $('share').onclick = onShare;
+    $('share').onclick = () => { this.sketch(false); onShare(); };
+    $('draw').onclick = () => this.sketch(!this.drawing);
     $('robot').onclick = () => this.robot();
     $('surprise').onclick = () => this.surprise();
     $('zoom-in').onclick = () => { this.view.scale = Math.min(60, this.view.scale * 1.35); };
@@ -61,6 +63,7 @@ export class Editor {
 
   buildPalette() {
     for (const [type, p] of Object.entries(PIECES)) {
+      if (p.hidden) continue;
       const piece = newPiece(type), track = new Track([piece]), button = document.createElement('button');
       button.innerHTML = profile(track, type === 'm' ? 'night' : 'farm', START_LENGTH - 1, START_LENGTH + piece.len + 1, 2.1);
       button.append(p.name); button.dataset.piece = type;
@@ -136,7 +139,7 @@ export class Editor {
 
   show() {
     const s = this.track.spans[this.picked]; if (!s) return;
-    this.view.x = (s.x + s.end) / 2; this.view.y = s.level + PIECES[s.piece.type].rise * s.piece.high / 2;
+    this.view.x = (s.x + s.end) / 2; this.view.y = s.level + riseOf(s.piece) / 2;
   }
   fit() {
     this.view.scale = Math.max(1.5, Math.min(22, this.canvas.clientWidth / (this.track.finish + 12)));
@@ -160,7 +163,11 @@ export class Editor {
       input.onchange = () => this.commit();
       row.append(label, input, out); box.append(row);
     };
-    slider('Length', 'len', kind.len, 1, ' m');
+    if (piece.type === 'y') {
+      const smoother = document.createElement('button'); smoother.className = 'star-toggle'; smoother.textContent = 'Smooth it';
+      smoother.onclick = () => { this.pieces[this.picked] = smoothPiece(piece); this.commit(); };
+      box.append('Drawn by hand.', smoother);
+    } else slider('Length', 'len', kind.len, 1, ' m');
     if (kind.high) slider(kind.rise < 0 || piece.type === 'b' ? 'Depth' : 'Height', 'high', kind.high, 0.1, ' m');
     if (kind.count) slider('Humps', 'count', kind.count, 1, '');
     if (piece.star) slider('Star', 'star', STAR, 0.1, ' m');
@@ -177,7 +184,8 @@ export class Editor {
 
   handles() {
     const s = this.track.spans[this.picked]; if (!s) return {};
-    const p = peak[s.piece.type], out = { len: [s.end, s.level + PIECES[s.piece.type].rise * s.piece.high] };
+    if (s.piece.type === 'y') return {};
+    const p = peak[s.piece.type], out = { len: [s.end, s.level + riseOf(s.piece)] };
     if (PIECES[s.piece.type].high) {
       const u = PIECES[s.piece.type].count ? 0.5 / s.piece.count : p.at;
       out.high = [s.x + s.piece.len * Math.min(u, 0.93), s.level + s.piece.high * p.value];
@@ -189,7 +197,12 @@ export class Editor {
     if (!this.active) return;
     try { this.canvas.setPointerCapture(e.pointerId); } catch { /* fine without */ }
     this.fingers.set(e.pointerId, [e.clientX, e.clientY]);
-    if (this.fingers.size === 2) { this.finish(); this.hold = { pinch: this.spread(), scale: this.view.scale }; return; }
+    if (this.fingers.size === 2) {
+      if (this.stroke) this.dropStroke(); else this.finish();
+      this.hold = { pinch: this.spread(), scale: this.view.scale, mid: this.middle(), view: { ...this.view } }; return;
+    }
+    if (this.fingers.size > 2) return;
+    if (this.drawing) { this.stroke = { line: [], base: this.track, at: [e.clientX, e.clientY] }; this.trace(); return; }
     this.hold = { x: e.clientX, y: e.clientY, view: { ...this.view }, moved: false };
     const spots = this.handles();
     for (const key of ['high', 'len']) {
@@ -201,11 +214,57 @@ export class Editor {
     }
   }
   spread() { const [a, b] = [...this.fingers.values()]; return Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])); }
+  middle() { const [a, b] = [...this.fingers.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+
+  /* Draw mode: the ground follows the finger. */
+  sketch(on) {
+    if (this.stroke) this.endStroke();
+    this.drawing = on; document.body.dataset.draw = on; $('draw').textContent = on ? 'Done' : 'Draw'; $('draw').setAttribute('aria-pressed', on);
+    if (on) {
+      this.view.scale = Math.min(24, Math.max(this.canvas.clientWidth / 46, this.view.scale));
+      const s = this.track.spans[this.picked]; this.view.x = s ? s.end : this.track.finish; this.view.y = (s ? s.level + riseOf(s.piece) : this.track.endLevel) + 1;
+    }
+  }
+  wy(py) { return this.view.y + (this.canvas.clientHeight * this.view.level - py) / this.view.scale; }
+  // Adds the spot under the finger to the line and shows the ground it would make.
+  trace() {
+    const k = this.stroke, point = [this.wx(k.at[0]), this.wy(k.at[1])], before = k.line.at(-1);
+    if (before && Math.hypot(point[0] - before[0], point[1] - before[1]) < 0.12) return;
+    k.line.push(point);
+    const made = drawOver(k.base, k.line);
+    if (made?.pieces) { k.made = made; k.full = false; this.track = new Track(made.pieces); } else k.full = !!made?.full;
+  }
+  dropStroke() { this.track = this.stroke.base; this.stroke = null; }
+  endStroke() {
+    const { made, full } = this.stroke; this.stroke = null;
+    if (made) { this.pieces = made.pieces; this.picked = made.picked; this.commit(); } else this.rebuild();
+    if (full) this.say(`That track is full. It can have up to ${MAX_PIECES} pieces, so delete some or draw over what is there.`);
+  }
+  // While a finger is held near the side of the screen, the track slides along under it.
+  slide(dt) {
+    const k = this.stroke; if (!k) return;
+    const w = this.canvas.clientWidth, edge = w * 0.2, x = k.at[0];
+    const push = x > w - edge ? (x - w + edge) / edge : x < edge ? (x - edge) / edge : 0;
+    if (!push || k.line.length < 3) return;
+    this.view.x = Math.min(LONGEST + START_LENGTH, Math.max(START_LENGTH, this.view.x + push * dt * w / this.view.scale * 0.55)); this.trace();
+  }
+
   drag(e) {
-    if (!this.active || !this.fingers.has(e.pointerId) || !this.hold) return;
+    if (!this.active || !this.fingers.has(e.pointerId)) return;
     this.fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (this.stroke) {
+      // Phones bundle several finger positions into one event: use them all, for a truer line.
+      const seen = e.getCoalescedEvents?.() || [];
+      for (const p of seen.length ? seen : [e]) { this.stroke.at = [p.clientX, p.clientY]; if (seen.length > 1 && p !== seen.at(-1)) this.stroke.line.push([this.wx(p.clientX), this.wy(p.clientY)]); }
+      this.trace(); return;
+    }
+    if (!this.hold) return;
     const h = this.hold;
-    if (h.pinch) { if (this.fingers.size > 1) this.view.scale = Math.min(60, Math.max(1.5, h.scale * this.spread() / h.pinch)); return; }
+    if (h.pinch) {
+      if (this.fingers.size < 2) return;
+      this.view.scale = Math.min(60, Math.max(1.5, h.scale * this.spread() / h.pinch));
+      const [mx, my] = this.middle(); this.view.x = h.view.x - (mx - h.mid[0]) / this.view.scale; this.view.y = h.view.y + (my - h.mid[1]) / this.view.scale; return;
+    }
     const dx = (e.clientX - h.x) / this.view.scale, dy = (h.y - e.clientY) / this.view.scale;
     if (!h.moved && Math.hypot(e.clientX - h.x, e.clientY - h.y) < 7) return;
     h.moved = true;
@@ -218,17 +277,24 @@ export class Editor {
   finish() { if (this.hold?.grab && this.hold.moved) this.commit(); this.hold = null; }
   up(e) {
     if (!this.fingers.delete(e.pointerId) || !this.active) return;
+    if (this.stroke) { this.endStroke(); return; }
     const h = this.hold;
     if (h && !h.pinch && !h.moved && !h.grab && e.type === 'pointerup') this.pick(this.track.pieceAt(this.wx(e.clientX)));
     if (!this.fingers.size) this.finish();
   }
 
-  draw(c, w, h, colour, still) {
+  draw(c, w, h, colour, still, dt = 0) {
+    this.slide(dt); this.view.level += ((this.drawing ? 0.5 : 0.4) - this.view.level) * 0.2;
     const spots = this.handles(), s = this.track.spans[this.picked];
     drawWorld(c, w, h, this.view, {
       theme: this.draft.theme, track: this.track, bike: still, colour, passed: -1,
       selected: (ctx, sx, sy, m) => {
-        if (!s) return;
+        if (this.stroke) {
+          ctx.strokeStyle = '#e4f222'; ctx.lineWidth = 5; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath();
+          for (const [x, y] of this.stroke.line) ctx.lineTo(sx(x), sy(y));
+          ctx.stroke(); return;
+        }
+        if (!s || this.drawing) return;
         ctx.strokeStyle = '#e4f222'; ctx.lineWidth = Math.max(5, 0.22 * m); ctx.lineCap = 'round'; ctx.beginPath();
         for (let x = s.x; x <= s.end; x += Math.max(0.15, 2 / m)) ctx.lineTo(sx(x), sy(this.track.height(x)));
         ctx.stroke();
@@ -238,7 +304,7 @@ export class Editor {
           ctx.fillStyle = '#e4f222'; ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(6, -3); ctx.lineTo(-6, -3); ctx.moveTo(0, 11); ctx.lineTo(6, 3); ctx.lineTo(-6, 3); ctx.fill(); ctx.restore();
         };
         if (spots.high) knob(sx(spots.high[0]), sy(spots.high[1]) - 22, 0);
-        knob(sx(spots.len[0]), sy(spots.len[1]) + 22, Math.PI / 2);
+        if (spots.len) knob(sx(spots.len[0]), sy(spots.len[1]) + 22, Math.PI / 2);
       },
     });
   }

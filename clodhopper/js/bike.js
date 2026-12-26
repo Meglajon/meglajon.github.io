@@ -6,9 +6,9 @@ export const ANCHORS = [[-0.66, -0.5], [0.68, -0.5]];   // rear and front, suspe
 export const FEEL = {
   gravity: 12, mass: 180, inertia: 62,
   spring: 15000, damper: 1500, travel: 0.3, bumpStop: 90000,
-  grip: 1.5, pull: 2150, power: 27000, drag: 2.2, airDrag: 0.25,
+  grip: 2.3, pull: 3600, power: 52000, drag: 2.1, airDrag: 0.25,
   brake: 1700, reverseSpeed: 4,
-  pitch: 0.42,                                   // how much the throttle lifts the front
+  pitch: 0.28,                                   // how much the throttle lifts the front
   airLean: 5.6, airLeanRate: 7, airSettle: 2.2, groundLean: 700,
 };
 
@@ -16,9 +16,9 @@ export const FEEL = {
 export const BIKES = {
   badger: { name: 'Badger 250', plate: '250', voice: 'middle', text: 'Does everything well', medals: 0, feel: {} },
   flea: { name: 'Flea 125', plate: '125', voice: 'small', text: 'Flips fast, less pull', medals: 2,
-    feel: { pull: 1900, power: 22500, airLean: 7.4, airLeanRate: 9.5, spring: 14000 } },
+    feel: { pull: 3150, power: 43000, airLean: 7.4, airLeanRate: 9.5, spring: 14000 } },
   bullock: { name: 'Bullock 450', plate: '450', voice: 'large', text: 'Huge pull, slow to flip', medals: 5,
-    feel: { pull: 2500, power: 34000, airLean: 4.9, airLeanRate: 5.5, pitch: 0.46 } },
+    feel: { pull: 4200, power: 62000, airLean: 4.9, airLeanRate: 5.5, pitch: 0.3 } },
 };
 export const REACH = 1.15;                       // how close you must pass to a star
 
@@ -85,7 +85,7 @@ export class Bike {
       const floor = track.surface(this.x + rx), mud = floor === 'm';
       let drive = -vt * (mud ? 75 : 4);
       if (i === 0 && twist) drive += twist * kick * Math.min(F.pull, F.power / Math.max(1, vt)) * (mud ? 0.8 : 1);
-      if (i === 0 && live && floor === 'z' && vt > -1) drive += 2300;
+      if (i === 0 && live && floor === 'z' && vt > -1) drive += 2600;
       if (brake) {
         if (vt > 0.4) drive -= brake * Math.min(F.brake, vt * 900);
         else if (i === 0) drive -= brake * 700 * Math.max(0, 1 + vt / F.reverseSpeed);

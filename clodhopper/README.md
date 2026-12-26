@@ -7,7 +7,8 @@ Play it at **https://meglajon.github.io/clodhopper/**.
 
 ## Sending a track to friends
 
-1. Tap **Build a track**, add pieces, and drag the round handles to size them.
+1. Tap **Build a track**. Tap **Draw** and draw the ground with your finger, or add pieces and
+   drag the round handles to size them. You can mix both.
 2. Tap **Robot test** if you want to know whether it can be done. Then tap **Test** and ride it
    to the finish yourself.
 3. Tap **Share**, then **Send to friends**.
@@ -47,6 +48,7 @@ other people wait as pull requests until you accept them. Every `.json` file in 
 |---|---|
 | `js/pieces.js` | The shapes you build tracks from |
 | `js/track.js` | Turns a layout into ground |
+| `js/sketch.js` | Turns a line drawn with a finger into ground |
 | `js/bike.js` | How the bikes move; `FEEL` and `BIKES` at the top have every number |
 | `js/engine.js`, `js/sound.js` | The engine, its gears, and every other sound |
 | `js/autopilot.js` | The robot rider |

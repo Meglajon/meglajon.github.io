@@ -44,8 +44,30 @@ export const PIECES = {
   c: { name: 'Rocks', len: [6, 14, 40], high: [0.2, 0.4, 0.8], count: [3, 6, 14], rise: 0,
        shape: (u, n) => hump(u, n) * (0.55 + 0.45 * Math.sin(u * n * 7.3 + 1)) },
   z: { name: 'Boost strip', len: [4, 8, 20], shape: () => 0, rise: 0, tip: 'Fires you forward' },
+  y: { name: 'Drawn', hidden: true, len: [1, 30, 60], rise: 0, shape: () => 0 },
   m: { name: 'Mud', len: [4, 10, 40], shape: () => 0, rise: 0, tip: 'Slows you down' },
 };
+
+// Drawn ground is a list of small steps up or down, one every half metre.
+export const DRAWN_STEP = 0.5, UNIT = 0.035, MAX_DELTA = 31;
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_';
+export const writeDeltas = deltas => deltas.map(d => LETTERS[d + MAX_DELTA]).join('');
+export const readDeltas = text => [...text].map(ch => LETTERS.indexOf(ch) - MAX_DELTA);
+
+const sums = new WeakMap();
+function drawnHeights(piece) {
+  let ys = sums.get(piece.deltas);
+  if (!ys) { ys = [0]; for (const d of piece.deltas) ys.push(ys[ys.length - 1] + d * UNIT); sums.set(piece.deltas, ys); }
+  return ys;
+}
+// Height of a piece at u (0 to 1), above where it starts, in metres.
+export function heightAt(piece, u) {
+  if (piece.type !== 'y') return piece.high * PIECES[piece.type].shape(u, piece.count, piece.len);
+  const ys = drawnHeights(piece), f = Math.min(ys.length - 1.0001, Math.max(0, u * (ys.length - 1))), i = Math.floor(f), t = f - i;
+  const p1 = ys[i], p2 = ys[i + 1], p0 = ys[i - 1] ?? 2 * p1 - p2, p3 = ys[i + 2] ?? 2 * p2 - p1;
+  return p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+}
+export const riseOf = piece => (piece.type === 'y' ? drawnHeights(piece).at(-1) : PIECES[piece.type].rise * piece.high);
 
 const clamp = (v, [lo, , hi]) => Math.min(hi, Math.max(lo, v));
 
@@ -58,13 +80,14 @@ export function newPiece(type) {
 export const STAR = [1, 2.2, 9];
 export function starFor(piece) {
   const p = PIECES[piece.type], at = p.starAt || 0.5; let top = -Infinity;
-  for (let u = 0.5; u <= 0.8; u += 0.02) top = Math.max(top, p.shape(u, piece.count, piece.len));
-  return Math.round((2.2 + Math.max(0, top - p.shape(at, piece.count, piece.len)) * piece.high) * 10) / 10;
+  for (let u = 0.5; u <= 0.8; u += 0.02) top = Math.max(top, heightAt(piece, u));
+  return Math.round((2.2 + Math.max(0, top - heightAt(piece, at))) * 10) / 10;
 }
 
 // Keeps a piece's sizes inside what the game allows.
 export function tidyPiece(piece) {
   const p = PIECES[piece.type];
+  if (piece.type === 'y') return { ...piece, star: piece.star ? Math.round(clamp(piece.star, STAR) * 10) / 10 : 0 };
   return {
     type: piece.type,
     len: Math.round(clamp(piece.len, p.len)),

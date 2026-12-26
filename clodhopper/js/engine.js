@@ -46,7 +46,7 @@ export function engineLoop(voice, load, rpm, rate) {
 }
 
 // Gears and revs. Give it what the bike is doing; it says how the engine should sound.
-const GEARS = [6.5, 10, 14, 18.5, 25];   // metres a second at the red line in each gear
+const GEARS = [8, 12.5, 17.5, 23, 31];   // metres a second at the red line in each gear
 export class Revs {
   constructor() { this.rpm = IDLE; this.gear = 0; this.shift = 0; this.cut = 0; this.load = 0; }
   update(dt, { speed, gas, airborne, boost }) {
@@ -60,7 +60,7 @@ export class Revs {
         else if (this.gear && speed < GEARS[this.gear - 1] * 0.62) { this.gear--; this.shift = 0.07; }
       }
       // The clutch slips when pulling away, so the revs jump up before the bike does.
-      want = Math.max(speed / GEARS[this.gear] * REDLINE, IDLE + gas * 3600 * Math.max(0, 1 - speed / 7));
+      want = Math.max(speed / GEARS[this.gear] * REDLINE, IDLE + gas * 3600 * Math.max(0, 1 - speed / 8));
     }
     if (boost) want *= 1.05;
     const quick = airborne ? (gas ? 7 : 3.2) : this.shift > 0 ? 26 : 15;

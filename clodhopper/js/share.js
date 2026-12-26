@@ -62,7 +62,7 @@ export function packTrack(t) {
 export function unpackTrack(text) {
   try {
     const code = String(text).trim().split('#t=').pop();
-    if (code.length > 4000) return null;
+    if (code.length > 9000) return null;
     const bytes = toBytes(code);
     const [version, name, author, theme, layout, time, rider, ghost] = JSON.parse(new TextDecoder().decode(bytes));
     return version === 1 ? cleanTrack({ name, author, theme, layout, time, rider, ghost }) : null;
