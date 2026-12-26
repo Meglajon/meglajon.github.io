@@ -36,7 +36,12 @@ svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-l
 .card .acts button{flex:1;background:#eddcc5}
 .medal{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:5px;box-shadow:inset 0 0 0 2px #0003}
 .gold{background:#f2b705}.silver{background:#b9c0c6}.bronze{background:#c07a3e}
-.foot{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;margin-top:24px}
+.foot{margin-top:28px;display:grid;gap:18px;justify-items:start}
+.garage{width:100%}.garage h2{margin:0 0 10px;font-size:30px;line-height:1}
+.bikes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px;max-width:620px}
+.bikes button{background:var(--deep);padding:6px 6px 10px;display:grid;align-content:start;gap:2px;font-weight:500;font-size:14px;line-height:1.2;border:3px solid var(--deep)}
+.bikes canvas{width:100%;height:78px;display:block}.bikes b{font-size:16px}
+.bikes [aria-pressed=true]{border-color:var(--vis)}.bikes button:disabled{cursor:default}.bikes button:disabled canvas{opacity:.3}
 .swatches{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .swatches button{width:44px;border:3px solid var(--deep)}
 .swatches [aria-pressed=true]{border-color:var(--chalk)}
@@ -56,7 +61,15 @@ svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-l
 .progress{height:6px;margin:0 10px;border-radius:3px;background:#240f0744;overflow:hidden;flex:none}
 .progress i{display:block;height:100%;width:0;background:var(--vis)}
 .hint{margin:14px auto 0;padding:0 20px;font-weight:700;font-size:20px;text-align:center;color:var(--ink);max-width:24em;pointer-events:none}
-.pads{margin-top:auto;display:flex;justify-content:space-between;gap:14px;padding:10px 10px max(14px,env(safe-area-inset-bottom));pointer-events:none}
+.score{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 12px 0;color:var(--ink);font-weight:700;pointer-events:none;min-height:30px}
+[data-theme=night] .score{color:var(--chalk)}
+.meter{width:120px;height:12px;border-radius:6px;background:#240f0755;overflow:hidden;margin-left:auto}.meter i{display:block;height:100%;width:0;background:#ff7a1f}
+.shout{margin:6px auto 0;min-height:44px;font:400 36px/1.1 "Racing Sans One",Barlow,sans-serif;color:var(--vis);text-align:center;pointer-events:none;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;opacity:0}
+.shout.on{animation:shout 1.5s ease-out}
+@keyframes shout{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.08)}22%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.boost{margin:auto 10px 0 auto;width:min(calc(50% - 17px),340px);height:56px;border-radius:14px;background:#240f0766;color:#fff8ec99;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}
+.boost.ready{background:#ff7a1f;color:var(--ink)}
+.pads{display:flex;justify-content:space-between;gap:14px;padding:8px 10px max(14px,env(safe-area-inset-bottom));pointer-events:none}
 .pad{display:flex;gap:6px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;flex:0 1 340px}
 .pad span{flex:1;height:clamp(76px,17dvh,112px);border-radius:14px;background:#240f07b8;color:var(--chalk);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:14px;line-height:1.1;text-align:center;pointer-events:none}
 .pad svg{width:28px;height:28px}
@@ -72,7 +85,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-l
 .zoom .icon{width:44px;height:44px;padding:11px}
 .desk{margin-top:auto;background:var(--deep);padding-bottom:max(10px,env(safe-area-inset-bottom))}
 .tools,.palette{display:flex;gap:7px;overflow-x:auto;padding:9px 10px;scrollbar-width:none}
-.tools button,.tools select{flex:none;background:var(--clay);padding:0 13px;border:0;border-radius:8px;min-height:44px;font-weight:700;font-size:16px;color:var(--chalk)}
+.tools button,.tools select{flex:1 0 auto;background:var(--clay);padding:0 10px;border:0;border-radius:8px;min-height:44px;font-weight:700;font-size:16px;color:var(--chalk)}
+.sizes .star-toggle{flex:0 0 auto;background:var(--clay);padding:0 14px}.sizes .star-toggle[aria-pressed=true]{background:#f2b705;color:var(--ink)}
 .tools button:disabled{opacity:.4;cursor:default}
 .sizes{padding:0 10px;min-height:52px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
 .sizes label{display:flex;align-items:center;gap:8px;flex:1 1 210px;font-weight:700}
@@ -80,12 +94,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-l
 .sizes output{width:52px;text-align:right;font-variant-numeric:tabular-nums}
 .palette button{flex:none;width:88px;height:72px;background:var(--chalk);color:var(--ink);font-size:14px;padding:4px;line-height:1.1}
 .palette svg{display:block;width:100%;height:38px;stroke:none;margin-bottom:3px}
-@media(max-height:520px){
-  .title{min-height:92dvh;padding-top:12px}.title h1{font-size:64px}
-  .desk{display:grid;grid-template-columns:1fr 1fr}.palette{grid-column:1/-1;padding-top:0}.palette button{height:50px}.palette svg{height:22px}
-  .zoom{flex-direction:row;position:absolute;top:62px;right:0}.hint{margin-top:2px;font-size:17px}
-  .sizes{gap:0 10px}.sizes label{flex-basis:150px;font-size:15px}.sizes input{height:26px}
-}
+
+.tools.second{padding-top:0}.tools.second button,.tools.second select{padding:0 8px;font-size:15px}
 
 /* Sheets */
 dialog{border:0;border-radius:16px;padding:0;background:var(--chalk);color:var(--ink);width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px)}
@@ -93,10 +103,18 @@ dialog::backdrop{background:#240f0799}
 #sheet-body{padding:20px;display:grid;gap:12px}
 #sheet-body h2{margin:0;font-size:32px;line-height:1.05;overflow-wrap:anywhere}
 #sheet-body p{margin:0}
+.board{list-style:none;margin:0;padding:0;font-weight:700;font-variant-numeric:tabular-nums}.board li{display:flex;justify-content:space-between;gap:12px;padding:7px 10px;border-radius:6px}.board .you{background:var(--vis)}.board span{overflow-wrap:anywhere}
 #sheet-body button,#sheet-body a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:8px;background:#eddcc5;color:var(--ink);font-weight:700;text-decoration:none;padding:4px 14px;text-align:center}
 #sheet-body summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;text-decoration:underline}#sheet-body details p{margin-bottom:10px}#sheet-body [role=status]:empty{display:none}
 #sheet-body .main{background:var(--ink);color:var(--vis)}
 #sheet-body label{display:grid;gap:4px;font-weight:700}
 #sheet-body input,#sheet-body textarea{border:2px solid var(--clay);border-radius:8px;padding:10px;background:#fff;font:inherit;font-size:16px;width:100%}
 .figure{font:400 58px/1 "Racing Sans One",Barlow,sans-serif}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-height:520px){
+  .title{min-height:92dvh;padding-top:12px}.title h1{font-size:64px}
+  .desk{display:grid;grid-template-columns:1fr 1fr}.tools{padding-block:5px}.tools.second{padding-top:5px}.sizes{grid-column:1/-1;min-height:46px;flex-wrap:nowrap;overflow:hidden}.palette{grid-column:1/-1;padding-top:0}.palette button{height:50px}.palette svg{height:22px}
+  .boost{position:absolute;left:0;right:0;bottom:14px;margin:auto;width:calc(100% - 2*min(50% - 7px,340px) - 34px);min-width:96px;max-width:200px;height:clamp(76px,17dvh,112px)}.pads{margin-top:auto}.pad{flex-basis:calc(50% - 75px)}.shout{margin-top:-26px;font-size:28px;min-height:34px}
+  .zoom{flex-direction:row;position:absolute;top:62px;right:0}.hint{margin-top:2px;font-size:17px}
+  .sizes{gap:0 10px}.sizes label{flex-basis:150px;font-size:15px}.sizes input{height:26px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.shout.on{opacity:1}}

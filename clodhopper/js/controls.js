@@ -20,6 +20,11 @@ for (const pad of document.querySelectorAll('.pad')) {
   pad.addEventListener('contextmenu', e => e.preventDefault());
 }
 
+const boostButton = document.getElementById('boost'); let boostHeld = false;
+boostButton.addEventListener('pointerdown', e => { e.preventDefault(); try { boostButton.setPointerCapture(e.pointerId); } catch { /* fine */ } boostHeld = true; });
+for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) boostButton.addEventListener(end, () => { boostHeld = false; });
+boostButton.addEventListener('contextmenu', e => e.preventDefault());
+
 const GAME_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
 const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
 addEventListener('keydown', e => {
@@ -35,14 +40,16 @@ export function readInput() {
   let gas = held.go > 0 || any('ArrowUp', 'KeyW', 'Space') ? 1 : 0;
   let brake = held.go < 0 || any('ArrowDown', 'KeyS') ? 1 : 0;
   let lean = -held.lean + (any('ArrowLeft', 'KeyA') ? 1 : 0) - (any('ArrowRight', 'KeyD') ? 1 : 0);
+  let boost = boostHeld || any('ShiftLeft', 'ShiftRight', 'KeyB');
   let pads = [];
   try { pads = navigator.getGamepads ? navigator.getGamepads() : []; } catch { /* not allowed here */ }
   for (const pad of pads) {
     if (!pad) continue;
     gas = Math.max(gas, pad.buttons[7]?.value || 0, pad.buttons[0]?.value || 0);
     brake = Math.max(brake, pad.buttons[6]?.value || 0, pad.buttons[1]?.value || 0);
+    boost ||= !!(pad.buttons[5]?.pressed || pad.buttons[2]?.pressed);
     const stick = Math.abs(pad.axes[0]) > 0.2 ? pad.axes[0] : (pad.buttons[15]?.value || 0) - (pad.buttons[14]?.value || 0);
     lean -= stick;
   }
-  return { gas, brake, lean: Math.max(-1, Math.min(1, lean)) };
+  return { gas, brake, boost, lean: Math.max(-1, Math.min(1, lean)) };
 }

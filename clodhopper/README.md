@@ -8,10 +8,22 @@ Play it at **https://meglajon.github.io/clodhopper/**.
 ## Sending a track to friends
 
 1. Tap **Build a track**, add pieces, and drag the round handles to size them.
-2. Tap **Test** and ride it to the finish once, to prove it can be done.
+2. Tap **Robot test** if you want to know whether it can be done. Then tap **Test** and ride it
+   to the finish yourself.
 3. Tap **Share**, then **Send to friends**.
 
-The whole track is inside the link, so friends need no account and nothing to install.
+The whole track, and a recording of your ride, are inside the link. Friends race your ghost
+with no account and nothing to install, and can send their time back the same way. Times
+friends send you are kept in a small league table for each track.
+
+Times come from the player's own phone, so they are for fun: a determined cheat could fake one.
+
+## Boost, stars and bikes
+
+- Land a flip for half a tank of boost, or land cleanly from a big jump for a little.
+- Stars are extra targets. Add one to any piece in the editor and set its height.
+- Medals unlock the Flea 125 (2 medals) and the Bullock 450 (5 medals).
+- **Surprise me** in the editor makes up a track to start from.
 
 ## Adding a track for everyone
 
@@ -26,6 +38,7 @@ other people wait as pull requests until you accept them. Every `.json` file in 
 |---|---|---|---|
 | Gas / brake | Right pads | Up / Down or W / S | Triggers |
 | Lean back / forward | Left pads | Left / Right or A / D | Left stick |
+| Boost | Boost | Shift | Right bumper or X |
 | Start again | Round arrow | R | |
 
 ## Where things are
@@ -34,7 +47,9 @@ other people wait as pull requests until you accept them. Every `.json` file in 
 |---|---|
 | `js/pieces.js` | The shapes you build tracks from |
 | `js/track.js` | Turns a layout into ground |
-| `js/bike.js` | How the bike moves; `FEEL` at the top has every number |
+| `js/bike.js` | How the bikes move; `FEEL` and `BIKES` at the top have every number |
+| `js/engine.js`, `js/sound.js` | The engine, its gears, and every other sound |
+| `js/autopilot.js` | The robot rider |
 | `js/editor.js` | The track editor |
 | `js/share.js` | Links, codes and GitHub |
 | `js/scenery.js`, `js/draw.js` | Settings, bikes and everything painted |

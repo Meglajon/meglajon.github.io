@@ -36,6 +36,14 @@ export const PIECES = {
        shape: u => (u < 0.12 ? 0 : u < 0.2 ? -0.3 * ease(between(u, 0.12, 0.2))
          : -1 + 0.7 * landing(u, 0.2, 1)) },
   b: { name: 'Dip', len: [8, 18, 50], high: [0.4, 1.8, 5], rise: 0, shape: u => -hump(u, 1) },
+  j: { name: 'Ski jump', len: [24, 40, 70], high: [1.5, 4.5, 10], rise: -1, starAt: 0.8,
+       shape: u => (u < 0.52 ? -ease(between(u, 0, 0.52)) : u < 0.74 ? -1 + 0.36 * takeOff(u, 0.52, 0.74)
+         : -1 + 0.36 * (1 - ease(between(u, 0.74, 0.86)))) },
+  l: { name: 'Log', len: [4, 7, 20], high: [0.2, 0.35, 0.7], rise: 0,
+       shape: (u, n, len = 7) => Math.sqrt(Math.max(0, 1 - ((u - 0.5) * len / 0.55) ** 2)) },
+  c: { name: 'Rocks', len: [6, 14, 40], high: [0.2, 0.4, 0.8], count: [3, 6, 14], rise: 0,
+       shape: (u, n) => hump(u, n) * (0.55 + 0.45 * Math.sin(u * n * 7.3 + 1)) },
+  z: { name: 'Boost strip', len: [4, 8, 20], shape: () => 0, rise: 0, tip: 'Fires you forward' },
   m: { name: 'Mud', len: [4, 10, 40], shape: () => 0, rise: 0, tip: 'Slows you down' },
 };
 
@@ -43,7 +51,15 @@ const clamp = (v, [lo, , hi]) => Math.min(hi, Math.max(lo, v));
 
 export function newPiece(type) {
   const p = PIECES[type];
-  return { type, len: p.len[1], high: p.high ? p.high[1] : 0, count: p.count ? p.count[1] : 1 };
+  return { type, len: p.len[1], high: p.high ? p.high[1] : 0, count: p.count ? p.count[1] : 1, star: 0 };
+}
+
+// A star hangs over the middle of a piece (or its starAt), this many metres above the ground there.
+export const STAR = [1, 2.2, 9];
+export function starFor(piece) {
+  const p = PIECES[piece.type], at = p.starAt || 0.5; let top = -Infinity;
+  for (let u = 0.5; u <= 0.8; u += 0.02) top = Math.max(top, p.shape(u, piece.count, piece.len));
+  return Math.round((2.2 + Math.max(0, top - p.shape(at, piece.count, piece.len)) * piece.high) * 10) / 10;
 }
 
 // Keeps a piece's sizes inside what the game allows.
@@ -54,5 +70,25 @@ export function tidyPiece(piece) {
     len: Math.round(clamp(piece.len, p.len)),
     high: p.high ? Math.round(clamp(piece.high, p.high) * 10) / 10 : 0,
     count: p.count ? Math.round(clamp(piece.count, p.count)) : 1,
+    star: piece.star ? Math.round(clamp(piece.star, STAR) * 10) / 10 : 0,
   };
+}
+
+// A made-up track to start from. main.js keeps asking until the robot can finish one.
+export function surprise(random = Math.random) {
+  const pick = list => list[Math.floor(random() * list.length)], pieces = [];
+  const add = (type, spread = 0.35) => {
+    const piece = newPiece(type), wobble = () => 1 + (random() * 2 - 1) * spread;
+    piece.len *= wobble(); piece.high *= wobble(); piece.count *= wobble();
+    if (random() < 0.3 && 'stgkjp'.includes(type)) piece.star = starFor(piece);
+    pieces.push(tidyPiece(piece));
+  };
+  add('f'); let level = 0;
+  for (let i = 0; i < 4; i++) {
+    add(pick(['r', 's', 'l', 'w', 'b', 'c'])); add(pick(['t', 'g', 's', 'k', 't', 'h']));
+    add('f'); if (random() < 0.35) add('z');
+    if (level > 0) { add(pick(['o', 'd', 'j'])); level--; } else if (random() < 0.75) { add(pick(['u', 'p'])); level++; }
+    if (random() < 0.3) add('m');
+  }
+  add('f'); return pieces;
 }

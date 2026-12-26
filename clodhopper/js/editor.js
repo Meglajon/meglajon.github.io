@@ -1,9 +1,10 @@
 // The track editor: tap a piece to pick it, drag its handles, tap the palette to add more.
-import { PIECES, newPiece, tidyPiece } from './pieces.js';
+import { PIECES, STAR, newPiece, tidyPiece, starFor, surprise } from './pieces.js';
 import { Track, writeLayout, readLayout, START_LENGTH, MAX_PIECES } from './track.js';
 import { THEMES } from './scenery.js';
 import { drawWorld, profile } from './draw.js';
-import { saveTrack } from './store.js';
+import { saveTrack, rideKey } from './store.js';
+import { robotBest } from './autopilot.js';
 
 const $ = id => document.getElementById(id);
 const HANDLE = 26;   // how near a finger must be, in pixels
@@ -17,8 +18,8 @@ for (const [type, p] of Object.entries(PIECES)) {
 }
 
 export class Editor {
-  constructor(canvas, { onTest, onShare, say }) {
-    this.canvas = canvas; this.say = say;
+  constructor(canvas, { onTest, onShare, onRobot, say }) {
+    this.canvas = canvas; this.say = say; this.onRobot = onRobot;
     this.view = { x: 20, y: 1, scale: 14, level: 0.4 };
     this.fingers = new Map();
     this.buildPalette();
@@ -34,6 +35,8 @@ export class Editor {
     $('test').onclick = () => onTest(null);
     $('test-here').onclick = () => onTest(Math.max(4, (this.track.spans[this.picked]?.x ?? START_LENGTH) - 8));
     $('share').onclick = onShare;
+    $('robot').onclick = () => this.robot();
+    $('surprise').onclick = () => this.surprise();
     $('zoom-in').onclick = () => { this.view.scale = Math.min(60, this.view.scale * 1.35); };
     $('zoom-out').onclick = () => { this.view.scale = Math.max(1.5, this.view.scale / 1.35); };
     $('zoom-fit').onclick = () => this.fit();
@@ -85,6 +88,27 @@ export class Editor {
     if (!this.room()) return;
     this.pieces.splice(this.picked + 1, 0, newPiece(type)); this.picked++; this.commit(true);
   }
+  // Runs when the button has had a moment to say it is busy.
+  busy(id, work) {
+    const button = $(id), words = button.textContent; button.textContent = 'Working…'; button.disabled = true;
+    setTimeout(() => { try { work(); } finally { button.textContent = words; button.disabled = false; this.refresh(); } }, 40);
+  }
+  surprise() {
+    this.busy('surprise', () => {
+      for (let i = 0; i < 12; i++) {
+        this.pieces = readLayout(writeLayout(surprise()));
+        if (robotBest(new Track(this.pieces), 15, { quick: true }).time) break;
+      }
+      this.picked = 0; this.commit(); this.fit();
+    });
+  }
+  robot() {
+    this.busy('robot', () => {
+      const best = robotBest(this.track, 60);
+      if (!best.time) { const at = this.track.pieceAt(best.reached); this.pick(at < 0 ? this.pieces.length - 1 : at, true); }
+      this.onRobot(best, this.pieces[this.picked] && PIECES[this.pieces[this.picked].type].name);
+    });
+  }
   move(by) {
     const to = this.picked + by; if (to < 0 || to >= this.pieces.length) return;
     const [piece] = this.pieces.splice(this.picked, 1); this.pieces.splice(to, 0, piece); this.picked = to; this.commit(true);
@@ -100,7 +124,7 @@ export class Editor {
   }
   store(layout) {
     this.draft.layout = layout;
-    this.draft.time = this.draft.proved?.layout === layout ? this.draft.proved.time : 0;
+    this.draft.time = this.draft.proved && rideKey(this.draft.proved.layout) === rideKey(layout) ? this.draft.proved.time : 0;
     this.save();
   }
   save() { if (!saveTrack(this.draft) && !this.warned) { this.warned = true; this.say('This browser is not saving, so share your track before you close it.'); } }
@@ -124,7 +148,7 @@ export class Editor {
     $('undo').disabled = this.now <= 0; $('redo').disabled = this.now >= this.history.length - 1;
     for (const id of ['copy', 'remove', 'test-here']) $(id).disabled = none;
     $('left').disabled = none || this.picked === 0; $('right').disabled = none || this.picked === this.pieces.length - 1;
-    $('test').disabled = !this.pieces.length;
+    $('test').disabled = $('robot').disabled = !this.pieces.length;
     const box = $('sizes'); box.replaceChildren();
     if (none) { box.append(this.pieces.length ? 'Tap a piece of track to change it.' : 'Tap a piece below to start your track.'); return; }
     const kind = PIECES[piece.type];
@@ -139,6 +163,10 @@ export class Editor {
     slider('Length', 'len', kind.len, 1, ' m');
     if (kind.high) slider(kind.rise < 0 || piece.type === 'b' ? 'Depth' : 'Height', 'high', kind.high, 0.1, ' m');
     if (kind.count) slider('Humps', 'count', kind.count, 1, '');
+    if (piece.star) slider('Star', 'star', STAR, 0.1, ' m');
+    const toggle = document.createElement('button'); toggle.className = 'star-toggle'; toggle.textContent = piece.star ? 'Remove star' : 'Add a star'; toggle.setAttribute('aria-pressed', !!piece.star);
+    toggle.onclick = () => { piece.star = piece.star ? 0 : starFor(piece); this.commit(); };
+    box.append(toggle);
     if (kind.tip) box.append(kind.tip + '.');
   }
 

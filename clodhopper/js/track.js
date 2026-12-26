@@ -1,5 +1,6 @@
 // Turns a layout such as "f14-s14.14-r24.9.3" into ground you can ride on.
 // Each part is: piece letter, length in metres, height in tenths of a metre, hump count.
+// A star over a piece adds "*" and its height above the ground, again in tenths.
 import { PIECES, tidyPiece } from './pieces.js';
 
 export const START_LENGTH = 14;   // flat ground before the first piece
@@ -13,6 +14,7 @@ export function writeLayout(pieces) {
     let text = p.type + p.len;
     if (kind.high) text += '.' + Math.round(p.high * 10);
     if (kind.count) text += '.' + p.count;
+    if (p.star) text += '*' + Math.round(p.star * 10);
     return text;
   }).join('-');
 }
@@ -24,9 +26,9 @@ export function readLayout(text) {
   if (parts.length > MAX_PIECES) return null;
   const pieces = [];
   for (const part of parts) {
-    const m = /^([a-z])(\d{1,3})(?:\.(\d{1,3}))?(?:\.(\d{1,2}))?$/.exec(part);
+    const m = /^([a-z])(\d{1,3})(?:\.(\d{1,3}))?(?:\.(\d{1,2}))?(?:\*(\d{1,2}))?$/.exec(part);
     if (!m || !Object.hasOwn(PIECES, m[1])) return null;
-    pieces.push(tidyPiece({ type: m[1], len: +m[2], high: (+m[3] || 0) / 10, count: +m[4] || 1 }));
+    pieces.push(tidyPiece({ type: m[1], len: +m[2], high: (+m[3] || 0) / 10, count: +m[4] || 1, star: (+m[5] || 0) / 10 }));
   }
   return pieces;
 }
@@ -56,8 +58,11 @@ export class Track {
       if (px < START_LENGTH || !span) { this.ys[i] = px < START_LENGTH ? 0 : level; continue; }
       const { piece } = span;
       this.ys[i] = span.level
-        + piece.high * PIECES[piece.type].shape((px - span.x) / piece.len, piece.count);
+        + piece.high * PIECES[piece.type].shape((px - span.x) / piece.len, piece.count, piece.len);
     }
+    this.stars = this.spans.filter(s => s.piece.star).map(s => {
+      const at = s.x + s.piece.len * (PIECES[s.piece.type].starAt || 0.5); return { x: at, y: this.height(at) + s.piece.star };
+    });
     this.lowest = Math.min(...this.ys);
     this.highest = Math.max(...this.ys);
   }
@@ -71,7 +76,7 @@ export class Track {
 
   pieceAt(x) { return this.spans.findIndex(s => x >= s.x && x < s.end); }
 
-  isMud(x) { const s = this.spans[this.pieceAt(x)]; return !!s && s.piece.type === 'm'; }
+  surface(x) { const s = this.spans[this.pieceAt(x)]; return s ? s.piece.type : 'f'; }
 
   // How far a circle is pressed into the ground, and which way is out. Null when clear.
   touch(px, py, r) {

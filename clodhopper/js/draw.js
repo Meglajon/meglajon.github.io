@@ -32,13 +32,31 @@ export function drawWorld(c, w, h, view, scene) {
     }
     c.lineTo(w, h); c.fill();
   };
+  hills(blendColour(T.far, T.sky[1], 0.55), 1.4, view.level - 0.17, 44, 260, 2);
   hills(T.far, 3, view.level - 0.1, 30, 170, 1);
-  hills(T.near, 7, view.level - 0.02, 22, 110, 4);
+  hills(blendColour(T.near, T.far, 0.55), 6, view.level - 0.045, 20, 120, 4);
+  // A middle distance of trees and stands, smaller and hazier than the ones by the track
+  const mid = m * 0.42, drift = 0.36, base = h * (view.level + 0.015) + view.y * m * 0.12;
+  c.save(); c.globalAlpha = 0.72;
+  const first = Math.floor((view.x * drift * m - w) / (5.5 * mid)), last = Math.ceil((view.x * drift * m + w) / (5.5 * mid));
+  for (let i = first; i <= last; i++) {
+    if (chance(i + 400) < 0.3) continue;
+    const item = roadside(scene.theme, i + 900), x = i * 5.5 * mid + chance(i + 33) * 60 - view.x * drift * m + w / 2;
+    if (x < -90 || x > w + 90) continue;
+    c.save(); c.translate(x, base + 5); c.scale(mid, -mid); item.draw(c, item.k); c.restore();
+  }
+  c.restore();
+  const haze = c.createLinearGradient(0, base - h * 0.16, 0, base);
+  haze.addColorStop(0, T.sky[1] + '00'); haze.addColorStop(1, T.sky[1] + '55');
+  c.fillStyle = haze; c.fillRect(0, base - h * 0.16, w, h * 0.16);
+  c.fillStyle = T.near; c.beginPath(); c.moveTo(0, h);
+  for (let x = 0; x <= w + 14; x += 14) c.lineTo(x, base + Math.sin((x + view.x * m * 0.5) / 90) * 4);
+  c.lineTo(w, h); c.fill();
 
   for (let i = Math.floor(left / 7) - 1; i * 7 < right + 6; i++) {
     const item = roadside(scene.theme, i);
     if (item.x < -4) continue;
-    c.save(); c.translate(sx(item.x), sy(Math.min(track.height(item.x - 0.8), track.height(item.x + 0.8)) - 0.15));
+    c.save(); c.translate(sx(item.x), sy(Math.min(track.height(item.x - 0.8), track.height(item.x + 0.8)) + 0.28));
     c.scale(m, -m); item.draw(c, item.k); c.restore();
   }
 
@@ -57,38 +75,107 @@ export function drawWorld(c, w, h, view, scene) {
     for (let i = from; i <= to; i++) c.lineTo(sx(i * STEP), sy(track.ys[i] - drop));
     c.lineTo(w + 9, sy(track.ys[to] - drop)); c.stroke();
   };
+  // The riding surface has width: a verge behind, the packed dirt with ruts, then the cut face.
   layer(T.soil, 0, 1);
+  line(T.tuft, 0.34, -0.5);
+  line(blendColour(T.edge, '#ffffff', 0.12), 0.42, -0.3); line(T.edge, 0.42, -0.06);
+  line(blendColour(T.edge, T.soil, 0.55), 0.07, -0.2); line(blendColour(T.edge, T.soil, 0.55), 0.09, 0.03);
   layer(T.deep, 1.3, 1); layer(T.deeper, 3.4, 1);
-  line(T.edge, 0.16, 0.08);
+  line(blendColour(T.edge, '#ffffff', 0.35), 0.05, 0.2);
+  const deepShade = c.createLinearGradient(0, h * 0.62, 0, h); deepShade.addColorStop(0, '#00000000'); deepShade.addColorStop(1, '#00000055');
+  c.fillStyle = deepShade; c.fillRect(0, h * 0.62, w, h * 0.38);
   for (let i = Math.floor(left * 1.6); i < right * 1.6; i++) {
-    const x = i / 1.6, d = 0.5 + chance(i) * 4, r = (0.06 + chance(i + 3) * 0.13) * m;
+    const x = i / 1.6, d = 0.7 + chance(i) * 4, r = (0.06 + chance(i + 3) * 0.13) * m;
     if (x < 0) continue;
     c.fillStyle = '#ffffff1c'; c.beginPath(); c.ellipse(sx(x), sy(track.height(x) - d), r * 1.4, r, 0, 0, 7); c.fill();
     if (chance(i + 70) > 0.62) {
-      c.strokeStyle = T.tuft; c.lineWidth = 0.05 * m; const y = track.height(x);
+      c.strokeStyle = T.tuft; c.lineWidth = 0.05 * m; const y = track.height(x) + 0.5;
       for (const k of [-1, 0, 1]) { c.beginPath(); c.moveTo(sx(x + k * 0.05), sy(y - 0.03)); c.lineTo(sx(x + k * 0.16), sy(y + 0.24)); c.stroke(); }
     }
   }
   for (const s of track.spans) {
     if (s.piece.type !== 'm' || s.end < left || s.x > right) continue;
-    c.fillStyle = '#3b2212'; c.beginPath(); c.ellipse(sx((s.x + s.end) / 2), sy(s.level - 0.02), (s.end - s.x) / 2 * m, 0.2 * m, 0, 0, 7); c.fill();
-    c.fillStyle = '#7b5636'; c.beginPath(); c.ellipse(sx((s.x + s.end) / 2 - s.piece.len * 0.1), sy(s.level + 0.05), (s.end - s.x) / 4 * m, 0.045 * m, 0, 0, 7); c.fill();
+    c.fillStyle = '#3b2212'; c.beginPath(); c.ellipse(sx((s.x + s.end) / 2), sy(s.level + 0.1), (s.end - s.x) / 2 * m, 0.34 * m, 0, 0, 7); c.fill();
+    c.fillStyle = '#7b5636'; c.beginPath(); c.ellipse(sx((s.x + s.end) / 2 - s.piece.len * 0.1), sy(s.level + 0.2), (s.end - s.x) / 4 * m, 0.06 * m, 0, 0, 7); c.fill();
   }
+  for (const s of track.spans) {
+    if (s.end < left || s.x > right) continue;
+    if (s.piece.type === 'z') {
+      c.fillStyle = '#240f07'; c.beginPath(); c.moveTo(sx(s.x + 0.2), sy(s.level + 0.42)); c.lineTo(sx(s.end), sy(s.level + 0.42)); c.lineTo(sx(s.end - 0.2), sy(s.level - 0.18)); c.lineTo(sx(s.x), sy(s.level - 0.18)); c.fill();
+      const run = ((scene.time || 0) * 3) % 1.3;
+      c.strokeStyle = '#e4f222'; c.lineWidth = 0.14 * m; c.lineJoin = 'miter';
+      for (let x = s.x + 0.3 + run; x < s.end - 0.7; x += 1.3) { c.beginPath(); c.moveTo(sx(x), sy(s.level + 0.36)); c.lineTo(sx(x + 0.42), sy(s.level + 0.12)); c.lineTo(sx(x), sy(s.level - 0.12)); c.stroke(); }
+    } else if (s.piece.type === 'c') {
+      for (let k = 0; k < s.piece.count * 2; k++) { const x = s.x + (k + 0.5 + chance(k) * 0.4) / (s.piece.count * 2) * s.piece.len, r = (0.16 + chance(k + 5) * 0.2) * m; c.fillStyle = k % 2 ? '#8d8a86' : '#6f6b68'; c.beginPath(); c.ellipse(sx(x), sy(track.height(x) - 0.03), r * 1.3, r * 0.75, 0, 0, 7); c.fill(); }
+    } else if (s.piece.type === 'l') {
+      const x = (s.x + s.end) / 2, r = s.piece.high;
+      for (const [back, bark] of [[0.55, '#4a2a16'], [0.45, '#7a4a29'], [0.34, '#6b4023'], [0.22, '#7a4a29'], [0.1, '#6b4023'], [0, '#5a341c']]) {
+        c.fillStyle = bark; c.beginPath(); c.ellipse(sx(x), sy(s.level + back), 0.58 * m, (r + 0.05) * m, 0, Math.PI, 0); c.lineTo(sx(x + 0.58), sy(s.level - 0.02)); c.lineTo(sx(x - 0.58), sy(s.level - 0.02)); c.fill();
+      }
+      c.fillStyle = '#d6a46a'; c.beginPath(); c.ellipse(sx(x), sy(s.level + r * 0.32), 0.5 * m, r * 0.62 * m, 0, 0, 7); c.fill();
+      c.strokeStyle = '#9a6a3a'; c.lineWidth = 0.035 * m; for (const k of [0.65, 0.32]) { c.beginPath(); c.ellipse(sx(x), sy(s.level + r * 0.32), 0.5 * k * m, r * 0.62 * k * m, 0, 0, 7); c.stroke(); }
+    }
+  }
+  track.stars.forEach((s, i) => {
+    if (s.x < left - 1 || s.x > right + 1) return;
+    const got = scene.stars && scene.stars.has(i), bob = Math.sin((scene.time || 0) * 3 + i) * 0.08;
+    c.globalAlpha = got ? 0.2 : 1; c.save(); c.translate(sx(s.x), sy(s.y + bob));
+    c.fillStyle = '#fff6c955'; if (!got) { c.beginPath(); c.arc(0, 0, 0.78 * m, 0, 7); c.fill(); }
+    star(c, 0.55 * m, '#240f07'); star(c, 0.43 * m, '#f2b705'); star(c, 0.2 * m, '#fff6c9');
+    c.restore(); c.globalAlpha = 1;
+  });
   for (const x of track.checkpoints.slice(1)) {
     if (x < left - 1 || x > right + 1) continue;
-    const y = track.height(x), done = scene.passed >= x;
+    const y = track.height(x) + 0.4, done = scene.passed >= x;
     c.fillStyle = '#fff8ec'; c.fillRect(sx(x) - 0.03 * m, sy(y + 1.5), 0.06 * m, 1.5 * m);
     c.fillStyle = done ? '#e4f222' : '#e2574c'; c.beginPath(); c.moveTo(sx(x), sy(y + 1.5)); c.lineTo(sx(x + 0.75), sy(y + 1.22)); c.lineTo(sx(x), sy(y + 0.95)); c.fill();
   }
 
   if (scene.selected) scene.selected(c, sx, sy, m);
-  if (scene.ghost) { c.globalAlpha = 0.42; drawBike(c, sx, sy, m, scene.ghost, '#fff8ec', true); c.globalAlpha = 1; }
+  if (scene.ghost) {
+    c.globalAlpha = 0.55; drawBike(c, sx, y => sy(y + 0.2), m, scene.ghost, '#fff8ec', true); c.globalAlpha = 1;
+    if (scene.ghostName) { c.font = `700 ${Math.max(12, 0.5 * m)}px Barlow, sans-serif`; c.textAlign = 'center'; c.fillStyle = '#240f07aa'; c.fillText(scene.ghostName, sx(scene.ghost.x), sy(scene.ghost.y + 1.95) + 1.5); c.fillStyle = '#fff8ec'; c.fillText(scene.ghostName, sx(scene.ghost.x), sy(scene.ghost.y + 1.95)); }
+  }
+  if (scene.bike) shadow(c, sx, sy, m, track, scene.bike);
+  if (scene.bike && scene.bike.boosting) flame(c, sx, sy, m, scene.bike, scene.time || 0);
   if (scene.bike) drawBike(c, sx, sy, m, scene.bike, scene.colour);
   for (const p of scene.dust || []) {
     c.globalAlpha = Math.max(0, p.life) * 0.75; c.fillStyle = p.clod ? T.deep : T.edge;
     c.beginPath(); c.arc(sx(p.x), sy(p.y), p.size * m, 0, 7); c.fill();
   }
   c.globalAlpha = 1;
+  // Marker stakes and tape on the near side, so the bike runs between two edges
+  const stakes = 5, tape = [];
+  for (let i = Math.max(0, Math.floor(left / stakes) - 1); i * stakes < right + stakes; i++) { const x = i * stakes + 1.5; if (x < track.length) tape.push([sx(x), sy(track.height(x) - 0.3)]); }
+  if (m > 11) tape.forEach(([x, y], i) => {
+    if (i && i % 4) { const [px, py] = tape[i - 1]; c.strokeStyle = i % 2 ? '#e2574c' : '#fff8ec'; c.lineWidth = 0.06 * m; c.beginPath(); c.moveTo(px, py - 0.3 * m); c.quadraticCurveTo((x + px) / 2, (y + py) / 2 - 0.2 * m, x, y - 0.3 * m); c.stroke(); }
+    c.fillStyle = '#fff8ec'; c.fillRect(x - 0.045 * m, y - 0.36 * m, 0.09 * m, 0.42 * m); c.fillStyle = '#e2574c'; c.fillRect(x - 0.045 * m, y - 0.36 * m, 0.09 * m, 0.1 * m);
+  });
+}
+
+// Mixes two "#rrggbb" colours.
+const mixes = new Map();
+function blendColour(a, b, k) {
+  const key = a + b + k; if (mixes.has(key)) return mixes.get(key);
+  const part = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const out = '#' + [0, 1, 2].map(i => Math.round(part(a, i) * (1 - k) + part(b, i) * k).toString(16).padStart(2, '0')).join('');
+  mixes.set(key, out); return out;
+}
+function star(c, r, colour) {
+  c.fillStyle = colour; c.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * 0.5 : r; c.lineTo(Math.cos(a) * k, Math.sin(a) * k); }
+  c.closePath(); c.fill();
+}
+function shadow(c, sx, sy, m, track, bike) {
+  const y = track.height(bike.x), up = Math.max(0, bike.y - y - 0.7), k = Math.max(0.25, 1 - up * 0.12);
+  c.save(); c.translate(sx(bike.x), sy(y + 0.04)); c.rotate(-track.slope(bike.x));
+  c.fillStyle = '#240f07'; c.globalAlpha = 0.34 * k; c.beginPath(); c.ellipse(0, 0, 1.15 * k * m, 0.17 * k * m, 0, 0, 7); c.fill(); c.restore(); c.globalAlpha = 1;
+}
+function flame(c, sx, sy, m, b, time) {
+  c.save(); c.translate(sx(b.x), sy(b.y)); c.scale(m, -m); c.rotate(b.angle);
+  const long = 0.75 + Math.sin(time * 60) * 0.2;
+  for (const [colour, k] of [['#ff7a1f', 1], ['#e4f222', 0.62], ['#fff8ec', 0.32]]) { c.fillStyle = colour; c.beginPath(); c.moveTo(-0.68, 0.04 + 0.13 * k); c.lineTo(-0.7 - long * k, 0.06); c.lineTo(-0.68, 0.04 - 0.11 * k); c.fill(); }
+  c.restore();
 }
 
 function drawGate(c, sx, sy, m, track, x) {
@@ -106,7 +193,7 @@ function bend(ax, ay, bx, by, a, b, side) {
   return [ax + dx / d * k - dy / d * t, ay + dy / d * k + dx / d * t];
 }
 
-export function drawBike(c, sx, sy, m, b, colour, plain) {
+export function drawBike(c, sx, sy, m, b, colour, plain, parked) {
   c.save(); c.translate(sx(b.x), sy(b.y)); c.scale(m, -m); c.rotate(b.angle);
   c.lineCap = 'round'; c.lineJoin = 'round';
   const dark = plain ? colour : '#1f1410', metal = plain ? colour : '#9aa3a8';
@@ -142,7 +229,8 @@ export function drawBike(c, sx, sy, m, b, colour, plain) {
   if (!plain) { slab('#fff8ec', [-0.6, 0.0], [-0.3, 0.0], [-0.34, 0.16], [-0.62, 0.2]); slab('#fff8ec', [0.47, 0.18], [0.58, 0.2], [0.5, 0.44], [0.41, 0.4]); }
   bar(dark, 0.05, [0.42, 0.34], [0.34, 0.48]);
 
-  if (!b.thrown) drawRider(c, b, colour, dark, plain, bar);
+  if (!b.thrown && !parked) drawRider(c, b, colour, dark, plain, bar);
+  if (parked) { c.scale(1, -1); c.fillStyle = '#240f07'; c.font = '700 0.13px Barlow, sans-serif'; c.textAlign = 'center'; c.fillText(parked, -0.46, -0.05); }
   c.restore();
   if (b.thrown) {
     c.save(); c.translate(sx(b.thrown.x), sy(b.thrown.y)); c.scale(m, -m); c.rotate(b.thrown.angle); c.translate(0, -0.5); c.lineCap = 'round'; c.lineJoin = 'round';
