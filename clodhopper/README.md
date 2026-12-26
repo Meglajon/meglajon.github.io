@@ -60,4 +60,5 @@ other people wait as pull requests until you accept them. Every `.json` file in 
 
 After changing the bike or a built-in track, run `npm run pace`. A computer rider tries
 every track, says whether it can be finished, and records its best ride.
+Before putting any change online, run `npm run stamp` so phones fetch the new files together.
 To try the game on your own computer, run `npm start` and open http://localhost:8080.

@@ -292,7 +292,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 shelf(); garage();
-fetch('data/pace.json').then(r => r.json()).then(p => { pace = p; shelf(); }).catch(() => {});
+fetch('data/pace.json?v=' + document.documentElement.dataset.version).then(r => r.json()).then(p => { pace = p; shelf(); }).catch(() => {});
 
 function openLink() {
   if (!location.hash.startsWith('#t=')) return;
