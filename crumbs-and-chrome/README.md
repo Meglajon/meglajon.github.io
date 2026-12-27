@@ -1,6 +1,6 @@
 # Crumbs & Chrome
 
-Tiny cars, enormous dinners. A tabletop racing game for phones and laptops: eight tracks across the
+Tiny cars, enormous dinners. A tabletop racing game for phones and laptops: ten tracks across the
 Christmas dinner table, the kitchen, the bathroom and the bedroom.
 
 **Play:** https://meglajon.github.io/crumbs-and-chrome/
@@ -36,7 +36,7 @@ Plain JavaScript modules: nothing to install or build. GitHub Pages serves the f
 | `js/data/` | Cars, colours, pick-ups, scenery sizes, and the tracks (`tracks/`) |
 | `js/engine/` | The race itself: road, physics, computer drivers, rules. No graphics, so it can be tested on its own |
 | `js/net/` | `room.js`: hosting and joining. `relay.js`: the way round awkward Wi-Fi. `clean.js`: checks everything other phones send |
-| `js/render/` | The 3D picture. All models and patterns are made in code |
+| `js/render/` | The 3D picture. All models and patterns are made in code: `realism.js` adds grain, worn edges and window light, `lens.js` is the camera glass (soft focus, glow, colour), `art.js` and `textures.js` paint every surface |
 | `js/audio/` | Sounds, also made in code. `songs.js` is the set list, `band.js` plays it, `engine.js` is the cars |
 | `js/ui/` | Menus, race display, and touch, keyboard and controller input |
 | `js/store.js` | Settings and the scoreboard |
@@ -55,3 +55,5 @@ npm test           check the rules
 npm run check      check every track
 npm run balance    check the cars are evenly matched
 ```
+* **A surface:** change its recipe in `js/render/textures.js` or `art.js`, then run `python3 tools/bake-textures.py`.
+  Slow ones are saved in `images/textures` so phones only have to load them.

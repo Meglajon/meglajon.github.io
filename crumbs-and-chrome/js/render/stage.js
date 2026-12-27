@@ -1,5 +1,8 @@
 // The one 3D picture behind everything: menus, garage and races all draw through here.
-import { Kit, THREE, makeMaterials } from './kit.js';
+import { Kit, THREE, WEAR, makeMaterials } from './kit.js';
+import { daylight, enrich } from './realism.js';
+import { Lens } from './lens.js';
+import { artShelf } from './art.js';
 import { World } from './world.js';
 import { Effects } from './effects.js';
 import { Camera } from './camera.js';
@@ -14,19 +17,23 @@ const GARAGE = new THREE.Vector3(0, 300, 0);
 export class Stage {
   constructor(canvas) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.lens = new Lens(this.renderer);
+    this.canFocus = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some(e => this.renderer.extensions.has(e)); this.fancy = this.canFocus;    // the lens needs bright-light pictures
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 0.98;
     this.scene = new THREE.Scene();
     this.materials = makeMaterials();
-    this.scene.environment = this.makeShine();
+    for (const [finish, wear] of Object.entries(WEAR)) enrich(this.materials[finish], wear);
+    this.materials.art = artShelf();
+    this.shines = new Map();
     this.fill = new THREE.HemisphereLight(0xffffff, 0x888888, 1.2);
     this.sun = new THREE.DirectionalLight(0xffffff, 2.4);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(this.sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 5, far: 150 });
-    this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.06;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(this.sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 5, far: 190 });
+    this.sun.shadow.bias = -0.0005; this.sun.shadow.normalBias = 0.05; this.sun.shadow.radius = 2.4;
     this.scene.add(this.fill, this.sun, this.sun.target);
     this.effects = new Effects(this.scene, this.materials);
     this.camera = new Camera(); this.guide = new Guide(this.scene);
@@ -36,14 +43,21 @@ export class Stage {
     this.resize();
   }
 
-  // Something for paint and chrome to reflect: a warm room with bright windows.
-  makeShine() {
-    const room = new THREE.Scene(), light = (w, h, x, y, z, power, colour) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(power), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m); };
-    room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), new THREE.MeshBasicMaterial({ color: 0x8c8f96, side: THREE.BackSide })));
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(18, 20), new THREE.MeshBasicMaterial({ color: 0x5a4a40, side: THREE.DoubleSide })); floor.rotation.x = -Math.PI / 2; floor.position.y = -6; room.add(floor);
-    light(14, 5, 0, 13, 5, 7, 0xffffff); light(5, 8, 13, 5, -4, 5, 0xfff0d8); light(5, 8, -13, 6, 2, 4, 0xdcebff);
-    const maker = new THREE.PMREMGenerator(this.renderer), map = maker.fromScene(room, 0.03).texture;
-    maker.dispose();
+  // What paint, china and chrome reflect: a dim room with tall bright windows on the sunny
+  // side. Each mood gets its own, tinted to match, and it is only made once.
+  shine(look) {
+    if (this.shines.has(look)) return this.shines.get(look);
+    const room = new THREE.Scene(), tint = (hex, k) => new THREE.Color(hex).multiplyScalar(k), flat = (g, colour, x, y, z, aim = true) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide })); m.position.set(x, y, z); if (aim) m.lookAt(0, 0, 0); room.add(m); return m; };
+    const dark = look.dark, [sx, , sz] = look.sunAt, a = Math.atan2(sx, sz);
+    flat(new THREE.SphereGeometry(20, 20, 14), tint(look.fill, dark ? 0.10 : 0.34), 0, 0, 0, false);
+    flat(new THREE.CircleGeometry(18, 24).rotateX(-Math.PI / 2), tint(look.ground, dark ? 0.2 : 0.5), 0, -5, 0, false);
+    flat(new THREE.CircleGeometry(18, 24).rotateX(-Math.PI / 2), tint(look.fill, dark ? 0.12 : 0.62), 0, 12, 0, false);
+    // Four panes to a window, so highlights have glazing bars in them.
+    for (const [turn, high, power] of dark ? [[0, 6, 2.2], [2.4, 4, 0.9], [-1.9, 5, 0.8]] : [[0, 6.5, 13], [0.62, 6.5, 11], [-0.62, 6.5, 9], [2.7, 6, 2.6]])
+      for (const u of [-1, 1]) for (const v of [-1, 1]) flat(new THREE.PlaneGeometry(2.1, 2.7), tint(look.sun, power), Math.sin(a + turn + u * 0.1) * 13, high + v * 1.5, Math.cos(a + turn + u * 0.1) * 13);
+    const maker = new THREE.PMREMGenerator(this.renderer), map = maker.fromScene(room, 0.012).texture;
+    maker.dispose(); room.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+    this.shines.set(look, map);
     return map;
   }
 
@@ -52,16 +66,28 @@ export class Stage {
     this.limit = limit;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, limit) * this.quality);
     this.renderer.setSize(w, h, false);
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.lens.resize(size.x, size.y);
     this.camera.resize(w, h);
   }
 
-  // Slow phones get fewer pixels, then no shadows, rather than a jerky race.
+  // 'auto' starts with everything on and steps down if the device can't keep up; 'best' never
+  // steps down; 'fast' leaves out the lens effects and uses fewer pixels from the start.
+  setGraphics(choice) {
+    this.choice = choice; this.quality = choice === 'fast' ? 0.75 : 1; this.slowFor = 0;
+    this.fancy = this.canFocus && choice !== 'fast'; this.sun.castShadow = true; this.shadowSize(choice === 'fast' ? 1024 : 2048);
+    this.resize(this.limit);
+  }
+  shadowSize(n) { const { shadow } = this.sun; if (shadow.mapSize.x === n) return; shadow.mapSize.set(n, n); shadow.map?.dispose(); shadow.map = null; }
   keepUp(dt) {
-    if (dt > 0.2) return;
+    if (dt > 0.2 || this.choice === 'best') return;
     this.slowFor = dt > 1 / 42 ? this.slowFor + dt : Math.max(0, this.slowFor - dt * 0.7);
     if (this.slowFor < 1.6) return;
     this.slowFor = 0;
-    if (this.quality > 0.5) { this.quality *= 0.8; this.resize(this.limit); } else if (this.sun.castShadow) this.sun.castShadow = false;
+    if (this.quality > 0.7) this.quality *= 0.84;
+    else if (this.fancy) { this.fancy = false; this.quality = 0.85; this.shadowSize(1024); }
+    else if (this.quality > 0.5) this.quality *= 0.84;
+    else this.sun.castShadow = false;
+    this.resize(this.limit);
   }
 
   setTrack(track) {
@@ -72,9 +98,13 @@ export class Stage {
     const look = this.look = this.world.look;
     this.scene.background = new THREE.Color(look.sky);
     this.scene.fog = new THREE.Fog(look.fog, 95, 330);
-    this.sun.color.set(look.sun); this.sun.intensity = look.sunPower * 0.86;
-    this.fill.color.set(look.fill); this.fill.groundColor.set(look.ground); this.fill.intensity = look.fillPower * 0.62;
-    this.scene.environmentIntensity = look.dark ? 0.45 : 0.62;
+    this.sun.color.set(look.sun); this.sun.intensity = look.sunPower;
+    this.fill.color.set(look.fill); this.fill.groundColor.set(look.ground); this.fill.intensity = look.fillPower;
+    this.effects.cloud.material.uniforms.light.value.set(look.dark ? 0x9a94b0 : 0xfff6ea);
+    this.scene.environment = this.shine(look); this.scene.environmentIntensity = look.shine ?? 0.55;
+    daylight.uWindow.value = look.window ?? 1; daylight.uShade.value = look.shade ?? 0.24; daylight.uPane.value.set(...(look.pane || [30, 21]));
+    daylight.uSun.value.set(...look.sunAt).normalize();
+    this.lens.print.uniforms.uWarm.value = look.warm ?? 0; this.lens.print.uniforms.uExposure.value = look.exposure ?? 1; this.lens.print.uniforms.uGlow.value = look.glow ?? 0.5;
     this.tall = track.colliders.filter(c => c.h > 6);
     this.effects.clearSkids();
     this.camera.cut();
@@ -89,7 +119,7 @@ export class Stage {
         const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTag(car.owner === race.me ? 'You' : car.name, `#${colour.hex.toString(16).padStart(6, '0')}`), depthTest: false, transparent: true }));
         tag.scale.set(4.2, 1.05, 1); tag.position.y = 2.7; tag.renderOrder = 10; holder.add(tag); holder.userData.tag = tag;
       }
-      const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.55, 22, 14), new THREE.MeshStandardMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.3, roughness: 0.05, envMapIntensity: 1.8, depthWrite: false }));
+      const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.55, 22, 14), new THREE.MeshStandardMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.13, roughness: 0.03, metalness: 0.2, envMapIntensity: 2.4, depthWrite: false }));
       bubble.position.y = 0.6; bubble.visible = false; holder.add(bubble); holder.userData.bubble = bubble;
       this.scene.add(holder); this.models.set(car.id, { holder, mesh });
     }
@@ -108,7 +138,7 @@ export class Stage {
   setGhost(carId) {
     if (this.ghost) { this.scene.remove(this.ghost); freeCar(this.ghost); this.ghost = null; }
     if (!carId) return;
-    this.ghostPaint ||= Object.fromEntries(Object.entries(this.materials).map(([k, m]) => { const c = m.clone(); c.transparent = true; c.opacity = 0.32; c.depthWrite = false; return [k, c]; }));
+    this.ghostPaint ||= Object.fromEntries(Object.entries(this.materials).filter(([, m]) => m.isMaterial).map(([k, m]) => { const c = m.clone(); c.transparent = true; c.opacity = 0.32; c.depthWrite = false; return [k, c]; }));
     this.ghost = buildCar(carId, 0xdfe9ff, this.ghostPaint);
     this.ghost.traverse(o => { o.castShadow = false; });
     this.ghost.visible = false; this.scene.add(this.ghost);
@@ -142,7 +172,7 @@ export class Stage {
     this.world.knockLoose(race.cars, Math.min(dt, 0.04), this.onKnock);
     this.world.update(this.clock, dt, race);
     this.effects.update(race, dt);
-    this.render();
+    this.render(this.camera.lens.position.distanceTo(this.camera.at));
   }
 
   poseCar(mesh, car, heading, track, dt) {
@@ -160,7 +190,7 @@ export class Stage {
   }
 
   light(x, z) {
-    const [dx, dy, dz] = this.look.sunAt, snap = 60 / 1024 * 8;           // whole steps stop shadow edges crawling
+    const [dx, dy, dz] = this.look.sunAt, snap = 68 / 2048 * 8;           // whole steps stop shadow edges crawling
     x = Math.round(x / snap) * snap; z = Math.round(z / snap) * snap;
     this.sun.position.set(x + dx, dy, z + dz); this.sun.target.position.set(x, 0, z);
   }
@@ -202,7 +232,7 @@ export class Stage {
     this.camera.orbit(GARAGE.x, GARAGE.y, GARAGE.z, 0.3, tall ? 12.5 : 10, tall ? 5.4 : 4.2, tall ? 0 : 2.7, tall ? -2.7 : -0.2);
     this.light(0, 0); this.sun.position.y += GARAGE.y; this.sun.target.position.y = GARAGE.y;
     const fog = this.scene.fog, sky = this.scene.background; this.scene.fog = null;
-    this.render();
+    this.render(tall ? 13.5 : 10.8);
     this.scene.fog = fog; this.scene.background = sky; this.sun.target.position.y = 0; this.garage.visible = false; if (this.world) this.world.group.visible = true;
   }
 
@@ -221,8 +251,11 @@ export class Stage {
     const d = new THREE.Vector3(); this.camera.lens.getWorldDirection(d);
     this.light(this.camera.lens.position.x + d.x * 20, this.camera.lens.position.z + d.z * 20);
     if (race) this.world.knockLoose(race.cars, Math.min(dt, 0.04));
-    this.world.update(this.clock, dt, race); this.effects.update(race, dt); this.render();
+    this.world.update(this.clock, dt, race); this.effects.update(race, dt); this.render(26);
   }
 
-  render() { this.renderer.render(this.scene, this.camera.lens); }
+  // focus: how far away the thing worth looking at is.
+  render(focus = 18) {
+    if (this.fancy) this.lens.shoot(this.scene, this.camera.lens, focus); else this.renderer.render(this.scene, this.camera.lens);
+  }
 }

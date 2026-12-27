@@ -7,7 +7,7 @@ import { LAP_CHOICES, SPEEDS } from './config.js';
 
 const KEY = 'crumbs-and-chrome', KEEP = 10;
 const DEFAULTS = {
-  name: '', car: 'pip', colour: 'red', sound: 0.8, music: 0.5, auto: false, lefty: false, buzz: true,
+  name: '', car: 'pip', colour: 'red', sound: 0.8, music: 0.5, auto: false, lefty: false, buzz: true, graphics: 'auto',
   setup: { mode: 'race', track: 'sprouts', cup: 'crumb', laps: 3, target: 3, level: 'gentle', speed: 'steady', bots: 5, items: true },
 };
 

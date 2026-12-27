@@ -241,6 +241,7 @@ export class Screens {
     return el('section.card', this.head('Settings'), slide('Sounds', 'sound'), slide('Music', 'music'),
       this.pick('Accelerate', [[false, 'With the slider'], [true, 'By itself']], settings.auto, auto => save({ auto })),
       this.pick('Steering thumb', [[false, 'Left'], [true, 'Right']], settings.lefty, lefty => save({ lefty })),
+      this.pick('Graphics', [['auto', 'Automatic'], ['best', 'Best'], ['fast', 'Fastest']], settings.graphics, graphics => save({ graphics })),
       this.pick('Buzz on bumps', [[true, 'On'], [false, 'Off']], settings.buzz, buzz => save({ buzz })),
       this.sure ? el('div.pair', this.button('Yes, clear every time', () => { clearBoard(); this.sure = false; this.draw(); }, 'second'), this.button('Keep them', () => { this.sure = false; this.draw(); })) : this.button('Clear the scoreboard', () => { this.sure = true; this.draw(); }));
   }

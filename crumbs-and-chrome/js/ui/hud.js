@@ -19,7 +19,7 @@ export class Hud {
     this.map = el('canvas.map', { width: 260, height: 190, 'aria-hidden': 'true' });
     this.big = el('div.shout'); this.note = el('div.note', { role: 'status' }); this.gapFill = el('i'); this.gap = el('div.gap', el('span', 'Stay with the leader'), el('div', this.gapFill));
     this.pause = el('button.pause', { 'aria-label': 'Pause', onclick: onPause }, el('i'), el('i'));
-    this.root = el('div.hud', el('div.corner', this.place, el('div', this.lap, this.time)), this.list, this.map, this.pause, this.gap, this.big, this.note, controls.root);
+    this.root = el('div.hud', el('div.corner', this.place, this.lap, this.time), this.list, this.map, this.pause, this.gap, this.big, this.note, controls.root);
     this.root.hidden = true;
   }
 
@@ -40,9 +40,9 @@ export class Hud {
     this.spot = (x, z) => [x * k + ox, z * k + oz];
     this.road = document.createElement('canvas'); this.road.width = w; this.road.height = h;
     const g = this.road.getContext('2d'); g.lineJoin = g.lineCap = 'round';
-    for (const [thick, colour] of [[17, '#2b1a24'], [10, '#fff4dc']]) { g.lineWidth = thick; g.strokeStyle = colour; g.beginPath(); for (let i = 0; i < track.n; i += 3) g.lineTo(...this.spot(track.x[i], track.z[i])); g.closePath(); g.stroke(); }
+    for (const [thick, colour] of [[15, '#0d0c10'], [9, '#f3f1ec']]) { g.lineWidth = thick; g.strokeStyle = colour; g.beginPath(); for (let i = 0; i < track.n; i += 3) g.lineTo(...this.spot(track.x[i], track.z[i])); g.closePath(); g.stroke(); }
     const [sx, sz] = this.spot(track.x[0], track.z[0]), a = Math.atan2(track.tz[0], track.tx[0]);
-    g.save(); g.translate(sx, sz); g.rotate(a); g.fillStyle = '#e23b2e'; g.fillRect(-2.5, -9, 5, 18); g.restore();
+    g.save(); g.translate(sx, sz); g.rotate(a); for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#ffffff' : '#111111'; g.fillRect(-6 + i * 6, -12 + j * 6, 6, 6); } g.restore();
   }
 
   update(me, focus) {
@@ -60,8 +60,9 @@ export class Hud {
     if (shown) {
       this.place.innerHTML = '';
       if (trial) this.place.append(clock(shown.bestLap || race.ghostTime || null), el('small', shown.bestLap ? 'best lap' : race.ghostTime ? 'to beat' : 'best lap'));
-      else { const p = placeName(shown.place); this.place.append(p.slice(0, -2), el('small', p.slice(-2))); }
-      this.lap.textContent = breakaway ? `Round ${race.round} · first to ${race.target}` : `Lap ${Math.min(race.laps, Math.max(1, shown.laps + 1))} of ${race.laps}`;
+      else { const p = placeName(shown.place); this.place.append(p.slice(0, -2), el('small', p.slice(-2)), el('em', `/ ${race.cars.length}`)); }
+      const n = Math.min(race.laps, Math.max(1, shown.laps + 1));
+      this.lap.replaceChildren(breakaway ? 'Round ' : 'Lap ', el('b', String(breakaway ? race.round : n)), breakaway ? ` · first to ${race.target}` : ` / ${race.laps}`);
       this.time.textContent = breakaway ? `${shown.score} point${shown.score === 1 ? '' : 's'}` : clock(shown.finish ?? Math.max(0, race.time));
       if (this.shown !== shown.item) { this.shown = shown.item; const b = this.controls.item; b.innerHTML = shown.item && shown === me ? ICONS[shown.item] : ''; b.classList.toggle('full', Boolean(shown.item)); b.setAttribute('aria-label', shown.item ? `Use ${ITEMS[shown.item].name}` : 'No pick-up yet'); }
     }

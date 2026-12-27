@@ -4,14 +4,15 @@ const BAUBLES = [0xc8202f, 0x1f7a4d, 0x2d5fb0];
 const WRAPS = [[0xc8202f, 0xf4d58a], [0x1f7a4d, 0xf6efe0], [0x3f51a8, 0xf0f0f5]];
 
 export const plate = (k, r, rim = GOLD) => {
-  k.spin([[0, 0], [r * 0.62, 0], [r * 0.68, 0.18], [r * 0.98, 0.62], [r, 0.7], [r * 0.95, 0.72], [r * 0.66, 0.36], [0, 0.32]], PLATE, { f: 'gloss', n: 40 });
-  k.ring(r * 0.96, 0.07, rim, { y: 0.7, f: 'metal', n: 40, m: 6 });
+  k.spin([[0, 0], [r * 0.6, 0], [r * 0.64, 0.14], [r * 0.7, 0.2], [r * 0.9, 0.5], [r * 0.985, 0.66], [r, 0.74], [r * 0.985, 0.79], [r * 0.94, 0.72], [r * 0.7, 0.36], [r * 0.64, 0.32], [0, 0.32]], PLATE, { f: 'gloss', n: 56 });
+  if (rim === GOLD) { k.ring(r * 0.985, 0.06, rim, { y: 0.77, f: 'metal', n: 56, m: 6 }); return; }
+  for (const [a, b] of [[0.9, 0.955], [0.86, 0.875]]) k.spin([[r * a, 0.36 + (a - 0.7) * 1.55 + 0.03], [r * b, 0.36 + (b - 0.7) * 1.55 + 0.03]], rim, { f: 'gloss', n: 56 });
 };
 export const sprout = (k, x, y, z, r = 0.62) => {
   k.ball(r, 0x7fae3f, { x, y, z, n: 12, m: 9 });
   for (let i = 0; i < 3; i++) k.ball(r * 0.98, 0x5f9133, { x: x + Math.cos(i * 2.1) * r * 0.14, y: y - r * 0.06, z: z + Math.sin(i * 2.1) * r * 0.14, sy: 0.92, n: 10, m: 8 });
 };
-const potato = (k, x, y, z, i) => k.ball(1.05, [0xdc9a3c, 0xc9842c, 0xe5ac50][i % 3], { x, y, z, sx: 1.15, sy: 0.75, ry: i, n: 10, m: 7, f: 'gloss' });
+const potato = (k, x, y, z, i) => k.pic('roast', new k.T.SphereGeometry(1.05, 12, 8), { x, y, z, sx: 1.15, sy: 0.78, ry: i, rx: i, tint: [0xffe9b0, 0xffd890, 0xfff2c4][i % 3] });
 const holly = (k, y, s = 1) => {
   for (const [a, tilt] of [[0.2, 0.25], [2.3, 0.2], [4.3, 0.25]]) k.at(Math.cos(a) * 1.1 * s, y, Math.sin(a) * 1.1 * s, -a, s, () => {
     const leaf = []; for (let i = 0; i <= 16; i++) { const t = (i / 16) * Math.PI * 2, spike = i % 2 ? 0.78 : 1.12; leaf.push([Math.cos(t) * 1.3 * spike, Math.sin(t) * 0.62 * spike]); }
@@ -25,12 +26,12 @@ export const christmas = {
   turkey(k) {
     k.spin([[0, 0], [6.8, 0], [8.3, 0.75], [8.4, 0.95], [6.6, 0.5], [0, 0.45]], 0xe9edf0, { f: 'metal', n: 44, sx: 1, sz: 0.86 });
     k.scatter(16, 6.9, (x, z, i) => Math.hypot(x, z) > 4.7 && potato(k, x, 1.1, z * 0.86, i));
-    k.ball(3.9, ROAST, { y: 3, sx: 1.22, sy: 0.84, sz: 0.95, f: 'gloss', n: 26, m: 18 });
-    k.ball(2.5, 0xc57a35, { y: 4.2, x: 0.9, sx: 1.3, sy: 0.75, sz: 0.95, f: 'gloss' });
+    k.pic('roast', new k.T.SphereGeometry(3.9, 36, 24), { y: 3, sx: 1.22, sy: 0.84, sz: 0.95 });
+    k.pic('roast', new k.T.SphereGeometry(2.5, 28, 18), { y: 4.2, x: 0.9, sx: 1.3, sy: 0.75, sz: 0.95, tint: 0xffe0b8 });
     for (const s of [-1, 1]) {
-      k.ball(1.7, 0xad5f24, { x: -2.6, y: 2.9, z: 2.5 * s, sx: 1.5, f: 'gloss' }); k.pill(0.36, 2, 0xf2e6cc, { x: -5.2, y: 3.6, z: 1.9 * s, rz: 1.2 });
+      k.pic('roast', new k.T.SphereGeometry(1.7, 22, 14), { x: -2.6, y: 2.9, z: 2.5 * s, sx: 1.5 }); k.pill(0.36, 2, 0xf2e6cc, { x: -5.2, y: 3.6, z: 1.9 * s, rz: 1.2 });
       k.spin([[0.2, 0], [0.75, 0.3], [0.5, 0.8], [0.3, 0.9]], 0xffffff, { x: -6.0, y: 3.5, z: 1.9 * s, rz: 1.2, n: 12 });
-      k.ball(1.25, 0xa85a22, { x: 1.6, y: 2.7, z: 3.4 * s, sx: 1.7, sy: 0.6, f: 'gloss' });
+      k.pic('roast', new k.T.SphereGeometry(1.25, 18, 12), { x: 1.6, y: 2.7, z: 3.4 * s, sx: 1.7, sy: 0.6 });
     }
     k.at(4.4, 1.2, 0, 0.4, 0.8, () => holly(k, 0));
   },
@@ -70,7 +71,7 @@ export const christmas = {
     k.hoop(1.05, 0.2, PLATE, { y: 2, z: -3.1, ry: Math.PI / 2, f: 'gloss' });
   },
   pudding(k) {
-    plate(k, 5.2); k.ball(3.7, 0x4a2412, { y: 3.4, sy: 0.92, f: 'gloss', n: 26, m: 18 }); k.scatter(20, 3.4, (x, z, i) => { const r = Math.hypot(x, z); k.ball(0.26, i % 2 ? 0x1f0d06 : 0x8a4b20, { x, z, y: 3.5 + Math.sqrt(Math.max(0, 12.6 - r * r)) * 0.9, n: 7, m: 5 }); });
+    plate(k, 5.2); k.pic('pudding', new k.T.SphereGeometry(3.7, 34, 22), { y: 3.4, sy: 0.92 }); k.scatter(20, 3.4, (x, z, i) => { const r = Math.hypot(x, z); k.ball(0.26, i % 2 ? 0x1f0d06 : 0x8a4b20, { x, z, y: 3.5 + Math.sqrt(Math.max(0, 12.6 - r * r)) * 0.9, n: 7, m: 5 }); });
     const drip = [[0, 0.7]]; for (let i = 0; i <= 9; i++) drip.push([3.5 * Math.sin((i / 9) * 1.15), 0.72 - 3.5 * (1 - Math.cos((i / 9) * 1.15))]);
     k.spin(drip.reverse(), 0xfff6e2, { y: 6.35, f: 'gloss' }); for (let i = 0; i < 8; i++) k.pill(0.5, 0.7 + (i % 3) * 0.6, 0xfff6e2, { x: Math.cos(i * 0.785) * 3.3, y: 4.5 - (i % 3) * 0.3, z: Math.sin(i * 0.785) * 3.3, f: 'gloss' });
     k.at(0, 7, 0, 0, 1, () => holly(k, 0));
@@ -90,7 +91,7 @@ export const christmas = {
   },
   yulelog(k) {
     k.at(0, 2, 0, 0, 1, () => {
-      k.add(new k.T.CylinderGeometry(2, 2, 12, 22).rotateX(Math.PI / 2), 0x5b3018); for (let i = 0; i < 9; i++) k.box(0.22, 0.2, 11.4, 0x7a4526, { x: Math.cos(0.35 * i + 0.2) * 1.98, y: Math.sin(0.35 * i + 0.2) * 1.98 - 0.1, r: 0.08 });
+      k.pic('bark', new k.T.CylinderGeometry(2, 2, 12, 30).rotateX(Math.PI / 2)); for (let i = 0; i < 9; i++) k.box(0.22, 0.2, 11.4, 0x7a4526, { x: Math.cos(0.35 * i + 0.2) * 1.98, y: Math.sin(0.35 * i + 0.2) * 1.98 - 0.1, r: 0.08 });
       for (const s of [-1, 1]) for (let r = 0; r < 4; r++) k.hoop(0.35 + r * 0.45, 0.19, r % 2 ? 0x5b3018 : 0xf3dcb4, { z: 6.02 * s, m: 5 });
       k.scatter(22, 1, (x, z) => k.ball(0.2, 0xffffff, { x: x * 1.4, y: 1.95 - x * x * 0.7, z: z * 5.4, n: 6, m: 5 }));
       k.at(0, 1.9, 1.5, 0, 0.75, () => holly(k, 0));
@@ -106,7 +107,7 @@ export const christmas = {
   gingerbread(k) {
     const man = []; const arc = (cx, cz, r, a, b) => { for (let i = 0; i <= 5; i++) { const t = a + ((b - a) * i) / 5; man.push([cx + Math.cos(t) * r, cz + Math.sin(t) * r]); } };
     arc(0, -2, 1.05, 2.4, 7.0); arc(1.75, -0.55, 0.55, -1.7, 1.4); arc(1.1, 2.35, 0.62, -0.5, 2.7); arc(-1.1, 2.35, 0.62, 0.4, 3.6); arc(-1.75, -0.55, 0.55, 1.7, 4.8);
-    k.slab(man, 0.75, 0xb06a2b, { r: 0.2 }); for (const s of [-1, 1]) { k.ball(0.15, 0xffffff, { x: 0.36 * s, y: 0.76, z: -2.2 }); k.box(0.8, 0.06, 0.16, 0xffffff, { x: 1.55 * s, y: 0.72, z: -0.55, r: 0.02 }); k.box(0.9, 0.06, 0.16, 0xffffff, { x: 1.05 * s, y: 0.72, z: 2.1, r: 0.02 }); }
+    k.slab(man, 0.75, 0xa86428, { r: 0.24 }); for (const s of [-1, 1]) { k.ball(0.15, 0xffffff, { x: 0.36 * s, y: 0.76, z: -2.2 }); k.box(0.8, 0.06, 0.16, 0xffffff, { x: 1.55 * s, y: 0.72, z: -0.55, r: 0.02 }); k.box(0.9, 0.06, 0.16, 0xffffff, { x: 1.05 * s, y: 0.72, z: 2.1, r: 0.02 }); }
     k.hoop(0.42, 0.07, 0xffffff, { y: 0.76, z: -2, rx: Math.PI / 2, arc: Math.PI, m: 5 }); for (const [z, c] of [[-0.5, BERRY], [0.4, 0x3fa34d]]) k.ball(0.24, c, { y: 0.8, z, f: 'gloss' });
   },
   custard(k) { k.spin([[0, 0], [1.9, 0], [2.6, 1.8], [2.2, 3.8], [2.5, 5], [2.3, 5], [2, 3.8], [0, 3.6]], 0x3f7fb5, { f: 'gloss' }); k.cyl(2.05, 2.05, 0.06, 0xffd45c, { y: 4.3, f: 'gloss' }); k.hoop(1.4, 0.26, 0x3f7fb5, { x: -2.6, y: 2.9, f: 'gloss' }); k.ball(0.75, 0x3f7fb5, { x: 2.3, y: 4.9, sx: 1.3, sy: 0.6, f: 'gloss' }); },

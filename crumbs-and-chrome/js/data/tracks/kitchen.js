@@ -51,8 +51,8 @@ export const breakfast = {
   props: [
     P('cereal', 7, -27, 12), P('cerealbowl', 34, 8, 0), P('toastrack', 14, 24, 65), P('teapot', -8, 24, 20), P('friedegg', -38, 20.5, 0, 0.72), P('pancakes', -16, -23, 0, 1.05), P('butter', 28, 20, 40), P('jamjar', 44, 11), P('jamjar', 7, 2.5, 0, 0.9, { hue: 1 }), P('syrup', 7, -1.5, 0, 0.9),
     P('juice', 32.4, 0.4), P('juice', -34, 0, 0, 0.9), P('juice', -51, -3.4), P('mug', 0, 22, 0, 1, { hue: 1 }), P('mug', 40, -20, 150), P('sugarbowl', 17, -8), P('croissant', 14, -4, 40, 0.9), P('croissant', -30, 1, 100, 0.9), P('eggcup', 38, 0.5), P('eggcup', -36, 16.6), P('milk', -28, -20, 0, 0.95), P('milk', 53, -14, 0, 0.8),
-    P('banana', -56, -12, 30, 0.8), P('apple', 58, 14), P('orange', -60, -6), P('apple', -14, -44), P('shaker', 34, 36), P('shaker', 37, 34.6, 0, 1, { hue: 1 }), P('butter', 36, -34, 70, 0.7),
-    P('newspaper', -2, -28, 8, 0.6), P('spoon', 41.6, 5, 20), P('knife', 22, 24.5, 45), P('fork', -44.4, 19.6, 0, 0.72), P('knife', -31.6, 21.4, 0, 0.72), P('coaster', 32.4, 0.4), P('coaster', -51, -3.4), P('coaster', 0, 22), P('crumbs', 13, 28), P('crumbs', -1, -1), P('crumbs', -18, 30.5), P('napkin', -14, 15, 30, 0.8),
+    P('banana', -56, -12, 30, 0.8), P('apple', 58, 14), P('tin', -59, -3, 20), P('apple', -14, -44), P('shaker', 34, 36), P('shaker', 37, 34.6, 0, 1, { hue: 1 }), P('butter', 36, -34, 70, 0.7),
+    P('newspaper', -2, -28, 8, 0.6), P('spoon', 41.6, 5, 20), P('knife', 22, 24.5, 45), P('fork', -44.4, 19.6, 0, 0.72), P('knife', -31.6, 21.4, 0, 0.72), P('coaster', 32.4, 0.4), P('coaster', -51, -3.4), P('coaster', 0, 22), P('crumbs', 13, 28), P('crumbs', -1, -1), P('crumbs', -18, 30.5), P('napkin', -14, 15, 30, 0.8), P('pencil', 12, -31.6, 84), P('pencil', -30, 16.5, 40), P('pencil', 58, -4, 10),
   ],
   loose: { kind: 'hoop', count: 40 },
 };

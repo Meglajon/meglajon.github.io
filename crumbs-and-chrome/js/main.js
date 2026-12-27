@@ -24,6 +24,7 @@ const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0;
 class Game {
   constructor() {
     this.stage = new Stage(document.getElementById('view'));
+    this.stage.setGraphics(settings.graphics);
     this.sound = new Sound(); this.sound.setLevels(settings); this.music = new Music(this.sound);
     this.controls = new Controls(settings, { pause: () => this.pause(), view: () => this.switchView() });
     this.hud = new Hud(this.controls, () => this.pause());
@@ -55,7 +56,7 @@ class Game {
     document.addEventListener('dblclick', e => e.preventDefault());
   }
 
-  settingsChanged() { this.sound.setLevels(settings); this.controls.dress(); }
+  settingsChanged() { this.sound.setLevels(settings); this.controls.dress(); if (this.stage.choice !== settings.graphics) this.stage.setGraphics(settings.graphics); }
 // Every race starts with the camera following your car. Looking from above lasts until the race ends.
   setView(view) { this.view = view; this.stage.camera.view = view; this.stage.camera.cut(); }
   switchView() { this.setView(this.view === 'chase' ? 'above' : 'chase'); }
