@@ -4,8 +4,8 @@ import { ICONS } from './hud.js';
 import { CARS, COLOURS, carById, colourById } from '../data/cars.js';
 import { TRACKS, ROOMS, CUPS, trackById } from '../data/tracks/index.js';
 import { ITEMS } from '../data/items.js';
-import { MODES, LEVELS, LAP_CHOICES, POINT_CHOICES, MAX_CARS } from '../config.js';
-import { settings, saveSettings, cleanName, bestTimes, clearBoard, clock, LISTS } from '../store.js';
+import { MODES, LEVELS, SPEEDS, LAP_CHOICES, POINT_CHOICES, MAX_CARS } from '../config.js';
+import { settings, saveSettings, cleanName, bestTimes, listFor, clearBoard, clock, LISTS } from '../store.js';
 import { cleanCode } from '../net/room.js';
 import qrcode from '../../vendor/qrcode.mjs';
 
@@ -16,7 +16,7 @@ export class Screens {
   constructor(game) {
     this.game = game;
     this.root = el('main.screens'); this.name = null; this.trail = [];
-    addEventListener('popstate', () => { if (this.game.playing) { this.game.pause(); this.mark(); } else if (this.name !== 'home') { this.back(); if (this.name !== 'home') this.mark(); } });
+    addEventListener('popstate', () => { if (this.game.playing) { if (this.name === 'options') this.back(); else this.game.pause(); this.mark(); } else if (this.name !== 'home') { this.back(); if (this.name !== 'home') this.mark(); } });
   }
 
   // So a phone's back button steps back through the menus instead of leaving the game.
@@ -51,7 +51,8 @@ export class Screens {
   // ---- building blocks
 
   button(label, onclick, kind = '', extra = {}) { return el(`button.btn${kind ? `.${kind}` : ''}`, { type: 'button', onclick: () => { this.game.sound.click(); onclick(); }, ...extra }, label); }
-  head(title) { return el('header.top', el('button.back', { type: 'button', 'aria-label': 'Back', onclick: () => { this.game.sound.click(); this.back(); } }, '‹'), el('h2', title)); }
+  head(title, extra) { return el('header.top', el('button.back', { type: 'button', 'aria-label': 'Back', onclick: () => { this.game.sound.click(); this.back(); } }, '‹'), el('h2', title), extra); }
+  gear() { return el('button.gear', { type: 'button', onclick: () => { this.game.sound.click(); this.show('options'); } }, 'Settings'); }
   // A row of choices where one is picked.
   pick(label, options, chosen, onpick) {
     const kind = options.every(([, text]) => text.length < 3) ? '.numbers' : options.length === 4 ? '.fours' : '';
@@ -87,6 +88,7 @@ export class Screens {
           el('img', { src: thumb(t.id), alt: '', width: 320, height: 200, loading: 'lazy' }), el('small', ROOMS[t.room].name), el('b', t.name)))),
       el('p.hint', cup ? cupTracks(setup.cup).map(t => t.name).join(' → ') : trackById(setup.track).text),
       breakaway ? this.pick('First to', POINT_CHOICES.map(n => [n, `${n} points`]), setup.target, target => set({ target })) : this.pick('Laps', LAP_CHOICES.map(n => [n, String(n)]), setup.laps, laps => set({ laps })),
+      this.pick('Speed', Object.entries(SPEEDS).map(([id, v]) => [id, v.name]), setup.speed, speed => set({ speed })),
       !trial && this.pick(solo ? 'Other cars' : 'Computer cars', Array.from({ length: room + 1 }, (_, i) => [i, String(i)]).filter(([i]) => people + i > 1), bots, n => set({ bots: n })),
       !trial && bots > 0 && this.pick('How hard', Object.entries(LEVELS).map(([id, l]) => [id, l.name]), setup.level, level => set({ level })),
       !trial && this.pick('Pick-ups', [[true, 'On'], [false, 'Off']], setup.items, items => set({ items })),
@@ -113,7 +115,7 @@ export class Screens {
         el('div.stats', bar('Top speed', 'top'), bar('Acceleration', 'accel'), bar('Steering', 'turn'), bar('Grip', 'grip'), bar('Weight', 'weight'), bar('Off-road', 'rough')),
         el('div.colours', { role: 'group', 'aria-label': 'Colour' }, COLOURS.map(c => el(`button${c.id === settings.colour ? '.on' : ''}`, { type: 'button', 'aria-label': c.name, 'aria-pressed': String(c.id === settings.colour), title: c.name, 'data-key': `c-${c.id}`, style: { background: hexOf(c) }, onclick: () => { this.game.sound.click(); save({ colour: c.id }); } }))),
         this.nameField(),
-        this.button(lobby ? 'Back to the room' : 'Done', () => { this.game.profileChanged(); this.back(); }, 'main')));
+        this.button(lobby ? 'Back to the lobby' : 'Done', () => { this.game.profileChanged(); this.back(); }, 'main')));
   }
   nameField() {
     return el('label.name', el('span', 'Your name'), el('input', { type: 'text', value: settings.name, maxlength: 12, placeholder: 'Shown to friends', autocomplete: 'off', spellcheck: false, 'data-key': 'name',
@@ -135,21 +137,47 @@ export class Screens {
 
   waiting({ text }) { return el('section.card.small', el('div.spinner'), el('p.centre', text), this.button('Cancel', () => this.game.cancelWait())); }
 
+  // What is about to be raced, in a few words.
+  raceLine(s) {
+    const cup = s.mode === 'cup', track = trackById(s.track);
+    return el('div.next', el('img', { src: thumb(cup ? CUPS[s.cup].tracks[0] : track.id), alt: '', width: 320, height: 200 }),
+      el('div', el('small', MODES[s.mode].name), el('b', cup ? CUPS[s.cup].name : track.name), el('span', s.mode === 'breakaway' ? `First to ${s.target} points` : `${s.laps} lap${s.laps > 1 ? 's' : ''}${cup ? ' each' : ''}`, ` · ${SPEEDS[s.speed].name}`)));
+  }
+
+  // One place on the grid per phone. Places fill up as people arrive.
+  grid(room) {
+    const spaces = Array.from({ length: MAX_CARS }, (_, i) => room.players[i]);
+    return el('ol.grid', { 'aria-label': 'Who is here' }, spaces.map((p, i) => {
+      if (!p) return el('li.empty', el('b', i + 1), el('span', i === room.players.length ? 'Waiting…' : ''));
+      const state = p.id === 'host' ? 'Host' : p.ready ? 'Ready' : 'Choosing';
+      const fresh = this.game.arrived === p.id; if (fresh) this.game.arrived = null;
+      return el(`li${p.ready ? '.ready' : ''}${fresh ? '.new' : ''}`, { style: { '--paint': hexOf(colourById(p.colour)) } }, el('i'), el('span', el('b', p.name, p.id === room.me ? ' (you)' : ''), el('small', carById(p.car).name, p.via === 'relay' ? ' · via internet' : '')), p.wins > 0 && el('em', { title: 'Wins so far' }, `🏆${p.wins}`), el('strong', state));
+    }));
+  }
+
   lobby() {
     const room = this.game.room;
     if (!room) return el('section.card');
-    const url = this.game.roomLink(), s = room.settings, me = room.players.find(p => p.id === room.me), waiting = room.players.filter(p => !p.ready).length;
-    const people = el('ul.people', room.players.map(p => el(`li${p.ready ? '.ready' : ''}`, this.swatch(p, 'big'), el('span', el('b', p.name, p.id === room.me ? ' (you)' : ''), el('small', carById(p.car).name)), p.wins > 0 && el('em', { title: 'Wins tonight' }, `🏆 ${p.wins}`), el('strong', p.id === 'host' ? 'Host' : p.ready ? 'Ready' : 'Choosing'))));
+    const url = this.game.roomLink(), s = room.settings, me = room.players.find(p => p.id === room.me), n = room.players.length;
     const car = this.button(el('span.carbtn', this.swatch(settings), carById(settings.car).name), () => this.show('garage', { lobby: true }));
     const invite = el('div.invite', this.qr(url), el('div', el('small', 'Room code'), el('b.roomcode', room.code), el('p.hint', 'Point a phone camera at the square to join.'), this.button('Send a link', () => this.game.share(url), 'slim')));
+    const here = el('h3.here', `In the lobby: ${n} of ${MAX_CARS}`);
     if (room.isHost) {
-      const start = this.button(room.players.length === 1 && s.bots === 0 ? 'Waiting for friends' : waiting ? `Start (${waiting} still choosing)` : 'Start', () => this.game.startRoomRace(), 'main', { disabled: room.players.length === 1 && s.bots === 0 });
-      return el('section.card.wide', this.head('Your room'), invite, people, this.raceChoices(s, () => { saveSettings(); room.setSettings(s); this.draw(); }, { solo: false, people: room.players.length }), el('footer', car, start));
+      const alone = n === 1 && s.bots === 0;
+      const start = this.button(alone ? 'Waiting…' : 'Start', () => this.game.startRoomRace(), 'main', { disabled: alone });
+      return el('section.card.wide', this.head('Lobby', this.gear()), invite, here, this.grid(room),
+        el('div.plan', this.raceLine(s), this.button('Change race', () => this.show('raceSettings'), 'second.slim')), el('footer', car, start));
     }
-    const track = s && trackById(s.track);
-    return el('section.card', this.head('In the room'), s && el('div.next', s.mode !== 'cup' && el('img', { src: thumb(track.id), alt: '', width: 320, height: 200 }), el('div', el('small', MODES[s.mode].name), el('b', s.mode === 'cup' ? CUPS[s.cup].name : track.name), el('span', s.mode === 'breakaway' ? `First to ${s.target} points` : `${s.laps} lap${s.laps > 1 ? 's' : ''}`))),
-      people, room.racing ? el('p.hint.centre', 'They are mid-race. You will be in the next one.') : el('p.hint.centre', me?.ready ? 'Waiting for the host to start…' : 'Pick a car, then tap Ready.'),
+    return el('section.card.wide', this.head('Lobby', this.gear()), s && this.raceLine(s), here, this.grid(room),
+      el('p.hint.centre', room.racing ? 'They are mid-race. You will be in the next one.' : me?.ready ? 'Waiting for the host to start…' : 'Pick a car, then tap Ready.'),
       el('details', el('summary', 'Invite someone else'), invite), el('footer', car, this.button(me?.ready ? 'Not ready' : 'Ready', () => this.game.toggleReady(), me?.ready ? '' : 'main')));
+  }
+
+  raceSettings() {
+    const { room } = this.game;
+    if (!room?.isHost) return el('section.card');
+    return el('section.card.wide', this.head('Race settings'), this.raceChoices(room.settings, () => { saveSettings(); room.setSettings(room.settings); this.draw(); }, { solo: false, people: room.players.length }),
+      el('footer', this.button('Back to the lobby', () => this.back(), 'main')));
   }
 
   qr(text) {
@@ -172,7 +200,7 @@ export class Screens {
     const again = [];
     if (host) again.push(cup && !cup.final ? this.button(`Next: ${cup.next}`, () => this.game.nextRace(), 'main') : this.button(trial ? 'Go again' : 'Race again', () => this.game.rematch(), 'main'));
     else again.push(el('p.hint.centre', 'Waiting for the host…'));
-    again.unshift(this.button(this.game.room ? 'Room' : 'Menu', () => this.game.quitRace()));
+    again.unshift(this.button(this.game.room ? 'Lobby' : 'Menu', () => this.game.quitRace()));
     return el('section.card.wide.done', el('h2.title', title), cup?.final && el('p.centre', champion.me ? 'You win the cup!' : `${champion.name} wins the cup`),
       trial && el('p.centre', trial.record ? `${clock(trial.best)} – your ghost will now drive that lap.` : `Best lap ${clock(trial.best)}. The one to beat is ${clock(trial.target)}.`),
       mine?.rank > 0 && !trial && el('p.centre.good', `That is number ${mine.rank} on the scoreboard for ${setup.laps} lap${setup.laps > 1 ? 's' : ''} here.`), table, el('footer', again));
@@ -181,15 +209,16 @@ export class Screens {
   paused({ online }) {
     return el('section.card.small', el('h2.title', online ? 'Still racing' : 'Paused'), online && el('p.centre', 'Your friends carry on while this is open.'),
       this.button('Carry on', () => this.game.resume(), 'main'), this.button('Put me back on the road', () => { this.game.controls.wantReset = true; this.game.resume(true); }),
-      !online && this.button('Start again', () => this.game.rematch()), this.button(settings.view === 'chase' ? 'Watch from above' : 'Watch from behind', () => { this.game.switchView(); this.draw(); }), this.button('Leave the race', () => this.game.quitRace(true)));
+      !online && this.button('Start again', () => this.game.rematch()), this.button('Settings', () => this.show('options')), this.button(settings.view === 'chase' ? 'Watch from above' : 'Watch from behind', () => { this.game.switchView(); this.draw(); }), this.button('Leave the race', () => this.game.quitRace(true)));
   }
 
   // ---- scoreboard, help and settings
 
-  scores({ track = settings.setup.track, list = 'lap' } = {}) {
-    const go = patch => { this.data = { track, list, ...patch }; this.draw(); }, times = bestTimes(track, list);
+  scores({ track = settings.setup.track, list = 'lap', speed = settings.setup.speed } = {}) {
+    const go = patch => { this.data = { track, list, speed, ...patch }; this.draw(); }, times = bestTimes(track, listFor(speed, list));
     return el('section.card.wide', this.head('Scoreboard'),
       el('label.name', el('span', 'Track'), el('select', { 'data-key': 'scoretrack', onchange: e => go({ track: e.target.value }) }, Object.entries(ROOMS).map(([id, r]) => el('optgroup', { label: r.name }, TRACKS.filter(t => t.room === id).map(t => el('option', { value: t.id, selected: t.id === track }, t.name)))))),
+      this.pick('Speed', Object.entries(SPEEDS).map(([id, v]) => [id, v.name]), speed, v => go({ speed: v })),
       this.pick('Best', LISTS.map(l => [l, l === 'lap' ? 'Single lap' : `${l} lap${l > 1 ? 's' : ''}`]), list, v => go({ list: v })),
       times.length ? el('ol.times', times.map((t, i) => el('li', el('b', i + 1), this.swatch(t), el('span', t.name, el('small', carById(t.car).name)), el('strong', clock(t.time))))) : el('p.empty', 'No times here yet. Set the first one.'),
       el('p.hint', 'Kept on this phone. When you race friends your scoreboards are combined, so you all see the same best times.'));
@@ -210,7 +239,7 @@ export class Screens {
     const slide = (label, key) => el('label.slide', el('span', label), el('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(settings[key]), oninput: e => { settings[key] = Number(e.target.value); saveSettings(); this.game.settingsChanged(); } }));
     return el('section.card', this.head('Settings'), slide('Sounds', 'sound'), slide('Music', 'music'),
       this.pick('Camera', [['chase', 'Behind the car'], ['above', 'Classic, from above']], settings.view, view => save({ view })),
-      this.pick('Accelerate', [[true, 'By itself'], [false, 'With a pedal']], settings.auto, auto => save({ auto })),
+      this.pick('Accelerate', [[false, 'With the Go pedal'], [true, 'By itself']], settings.auto, auto => save({ auto })),
       this.pick('Steering thumb', [[false, 'Left'], [true, 'Right']], settings.lefty, lefty => save({ lefty })),
       this.pick('Buzz on bumps', [[true, 'On'], [false, 'Off']], settings.buzz, buzz => save({ buzz })),
       this.sure ? el('div.pair', this.button('Yes, clear every time', () => { clearBoard(); this.sure = false; this.draw(); }, 'second'), this.button('Keep them', () => { this.sure = false; this.draw(); })) : this.button('Clear the scoreboard', () => { this.sure = true; this.draw(); }));

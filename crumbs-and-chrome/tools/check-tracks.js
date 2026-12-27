@@ -56,7 +56,15 @@ for (const def of TRACKS) {
     if (!drawings.path) drawings.path = [];
     if (Math.round(race.time / STEP) % 6 === 0) drawings.path.push([race.cars[0].x, race.cars[0].z]);
   }
-  if (laps.length < 3) problems.push('the test driver never finished');
+  // Slower speeds must clear every jump too.
+  for (const speed of ['steady', 'quick']) {
+    const slow = new Race({ track, speed, entries: [{ id: 0, name: 'Test', car: 'pip', owner: 'bot' }], laps: 3, level: 'fierce', items: false });
+    let fell = 0;
+    while (slow.time < 200 && slow.cars[0].laps < 3) { slow.step(); fell += slow.events.filter(e => e.type === 'fall').length; slow.events.length = 0; }
+    if (fell || slow.cars[0].laps < 3) problems.push(`trouble at ${speed} speed: ${fell} falls`);
+    laps.push(`${speed} ${slow.cars[0].bestLap.toFixed(1)}`);
+  }
+  if (laps.length < 5) problems.push('the test driver never finished');
   if (falls) problems.push(`the test driver fell off ${falls} times`);
   faults += problems.length;
   console.log(`${def.name.padEnd(20)} ${track.length.toFixed(0)} long  laps ${laps.join(' ')}  bumps ${bumps}  put back ${lost}  ${problems.length ? '\n   ! ' + problems.join('\n   ! ') : 'ok'}`);

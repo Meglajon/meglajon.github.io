@@ -175,6 +175,17 @@ export class Track {
     return i;
   }
 
+  // A gently averaged point on the road, exact to any fraction of a unit. pose() snaps to the
+  // nearest sample, which is fine for placing a car but would make a slow camera judder.
+  glide(s, spread = 9) {
+    let x = 0, z = 0;
+    for (let k = -2; k <= 2; k++) {
+      const f = wrap(s + (k * spread) / 2, this.length) / this.gap, i = Math.floor(f) % this.n, j = (i + 1) % this.n, u = f - Math.floor(f);
+      x += lerp(this.x[i], this.x[j], u) / 5; z += lerp(this.z[i], this.z[j], u) / 5;
+    }
+    return { x, z };
+  }
+
   pose(s, lat = 0) {
     const i = this.indexAt(s);
     return { i, x: this.x[i] + this.nx[i] * lat, z: this.z[i] + this.nz[i] * lat, y: this.h[i],

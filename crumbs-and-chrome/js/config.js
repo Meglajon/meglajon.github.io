@@ -21,6 +21,13 @@ export const LEVELS = {
   fierce: { name: 'Fierce', pace: 1.00, wobble: 0.06, items: 1.00 },
 };
 
+// How fast everybody's cars are. Same for the whole race, so it is always fair.
+export const SPEEDS = {
+  steady: { name: 'Steady',   pace: 0.72 },
+  quick:  { name: 'Quick',    pace: 0.86 },
+  flat:   { name: 'Flat out', pace: 1.00 },
+};
+
 export const PHYSICS = {
   gravity: 46,
   brake: 38,

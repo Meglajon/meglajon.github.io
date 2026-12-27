@@ -14,9 +14,14 @@ Christmas dinner table, the kitchen, the bathroom and the bedroom.
 Up to eight people can race, each on their own phone. The host's phone runs the room, so keep the
 game open on it.
 
-There is no database and nothing to pay for. A free public service, [PeerJS](https://peerjs.com),
-introduces the phones to each other; the race itself normally goes straight between them. Being on the
-same Wi-Fi is the most reliable. If someone drops out, a computer driver takes over their car.
+There is no database and nothing to pay for. Phones connect straight to each other when the Wi-Fi
+allows it, introduced by a free public service ([PeerJS](https://peerjs.com)). Plenty of routers don't
+allow it, so after four seconds the game also tries a way round through the internet, using free public
+message services (HiveMQ and EMQX). Those are shared services meant for light use: only nicknames, cars
+and lap times pass through them. The lobby says "via internet" beside anyone connected that way. Adding
+`?via=relay` to the address forces it, which helps when working out what a network is blocking.
+
+If someone drops out, a computer driver takes over their car.
 
 The scoreboard is kept on each phone. Joining a room combines everyone's best times. A single
 worldwide scoreboard is the one thing that would need an online database.
@@ -27,10 +32,10 @@ Plain JavaScript modules: nothing to install or build. GitHub Pages serves the f
 
 | Folder | What is in it |
 | --- | --- |
-| `js/config.js` | Laps, points, difficulty, gravity, and how surfaces behave |
+| `js/config.js` | Laps, points, speeds, difficulty, gravity, and how surfaces behave |
 | `js/data/` | Cars, colours, pick-ups, scenery sizes, and the tracks (`tracks/`) |
 | `js/engine/` | The race itself: road, physics, computer drivers, rules. No graphics, so it can be tested on its own |
-| `js/net/room.js` | Hosting, joining, and what phones say to each other |
+| `js/net/` | `room.js`: hosting and joining. `relay.js`: the way round awkward Wi-Fi. `clean.js`: checks everything other phones send |
 | `js/render/` | The 3D picture. All models and patterns are made in code |
 | `js/audio/` | Sound effects and music, also made in code |
 | `js/ui/` | Menus, race display, and touch, keyboard and controller input |

@@ -12,9 +12,11 @@ import { Controls } from './ui/controls.js';
 import { Hud } from './ui/hud.js';
 import { Screens } from './ui/screens.js';
 import { HostRoom, GuestRoom, cleanCode } from './net/room.js';
-import { settings, saveSettings, recordTime, shareBoard, blendBoard, loadGhost, saveGhost } from './store.js';
+import { settings, saveSettings, recordTime, listFor, shareBoard, blendBoard, loadGhost, saveGhost } from './store.js';
 
 const SEND_EVERY = 50;                    // milliseconds between telling other phones where our cars are
+// The address may carry connection settings used for testing (see net/room.js).
+const keepTestSettings = () => { const all = new URLSearchParams(location.search), kept = new URLSearchParams(); for (const k of ['peer', 'relay', 'via']) if (all.has(k)) kept.set(k, all.get(k)); return kept.size ? `?${kept}` : ''; };
 const NO_HANDS = { steer: 0, go: 0, brake: 0 };
 const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -46,18 +48,19 @@ class Game {
     addEventListener('resize', () => this.stage.resize(this.stage.limit));
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { this.sound.ctx?.suspend(); if (this.playing && !this.room) this.pause(); }
-      else { this.sound.ctx?.resume(); this.last = performance.now(); this.stayAwake(); }
+      else { this.sound.ctx?.resume(); this.last = performance.now(); this.stayAwake(); this.room?.comeBack?.(); }
     });
     // Two fingers on the controls must not zoom the page.
     document.addEventListener('gesturestart', e => e.preventDefault());
     document.addEventListener('dblclick', e => e.preventDefault());
   }
 
-  settingsChanged() { this.sound.setLevels(settings); this.stage.camera.view = settings.view; this.stage.camera.cut(); if (this.playing) this.controls.start(); }
+  settingsChanged() { this.sound.setLevels(settings); this.stage.camera.view = settings.view; this.stage.camera.cut(); this.controls.dress(); }
   switchView() { settings.view = settings.view === 'chase' ? 'above' : 'chase'; saveSettings(); this.stage.camera.view = settings.view; this.stage.camera.cut(); }
   track(id) { if (!this.tracks.has(id)) this.tracks.set(id, new Track(trackById(id))); return this.tracks.get(id); }
   get me() { return this.race?.player; }
   get myName() { return settings.name || 'You'; }
+  get roomName() { return settings.name || (this.room?.isHost ? 'Host' : 'Racer'); }
 
   // ---- behind the menus: bots having a race of their own
 
@@ -65,7 +68,7 @@ class Game {
     if (this.playing) return;
     const track = this.track(id);
     this.stage.setTrack(track);
-    this.demo = new Race({ track, entries: this.botEntries(6, [], 0), laps: 999, level: 'lively', items: true });
+    this.demo = new Race({ track, entries: this.botEntries(5, [], 0), laps: 999, level: 'lively', speed: 'steady', items: true });
     this.stage.setCars(this.demo, false);
   }
   botEntries(count, taken, firstId) {
@@ -83,7 +86,7 @@ class Game {
     if (cup?.entries) entries = [...entries, ...cup.entries.filter(e => e.owner === 'bot')].slice(0, MAX_CARS);   // same rivals all cup
     else if (!trial) entries.push(...this.botEntries(Math.min(choice.bots, MAX_CARS - people.length), people.map(p => p.colour), people.length));
     entries.forEach((e, i) => { e.id = i; });
-    return { mode: isCup ? 'race' : choice.mode, track, laps: choice.laps, target: choice.target, items: choice.items, level: choice.level, seed: Math.floor(Math.random() * 1e9), entries,
+    return { mode: isCup ? 'race' : choice.mode, track, laps: choice.laps, target: choice.target, items: choice.items, level: choice.level, speed: choice.speed, seed: Math.floor(Math.random() * 1e9), entries,
       cup: isCup ? { id: choice.cup, index: cup?.index || 0, count: CUPS[choice.cup].tracks.length, points: cup?.points || {} } : null };
   }
 
@@ -105,7 +108,7 @@ class Game {
   }
 
   startGhost(setup, race) {
-    this.path = []; this.ghostAt = 0; this.ghost = setup.mode === 'trial' ? loadGhost(setup.track) : null;
+    this.path = []; this.ghostAt = 0; this.ghost = setup.mode === 'trial' ? loadGhost(listFor(setup.speed, setup.track)) : null;
     race.ghostTime = this.ghost?.time || null;
     this.stage.setGhost(this.ghost?.car);
   }
@@ -145,17 +148,19 @@ class Game {
   roomEvents() {
     return {
       shareBoard, board: b => blendBoard(b),
-      lobby: () => { if (this.screens.name === 'lobby') this.screens.draw(); },
-      joined: () => this.sound.notes([660, 880], 0.08, { gain: 0.18 }),
+      lobby: () => { if (['lobby', 'raceSettings'].includes(this.screens.name)) this.screens.draw(); },
+      joined: p => { this.sound.notes([660, 880, 1100], 0.08, { gain: 0.2 }); this.arrived = p.id; if (this.screens.name !== 'lobby') this.toast(`${p.name} has joined`); },
+      goAt: () => (this.playing && this.setup && Number.isFinite(this.goAt) ? [this.setup.seed, this.goAt] : null),
+      trying: () => { this.waitText = 'Trying another way in…'; if (this.screens.name === 'waiting') { this.screens.data.text = this.waitText; this.screens.draw(); } },
       left: player => { if (this.race) { const car = this.race.cars.find(c => c.owner === player.id); if (car && this.playing) this.hud.say(`${car.name} left – a computer driver has taken over`, 2.5); this.race.handOver(player.id); } this.checkLoaded(); },
       loaded: () => this.checkLoaded(),
       ownsCar: (owner, id) => this.race?.cars.some(c => c.id === id && c.owner === owner),
       events: list => { if (this.race) for (const e of list) this.race.hear(e); },
       cars: (list, from) => { if (!this.race) return; for (const c of list) if (!from || this.race.cars.some(x => x.id === c?.[0] && x.owner === from)) { const car = this.race.unpack(c); if (car) car.raw = c; } },
       setup: setup => { this.begin(setup); this.goAt = Infinity; this.hud.say('Waiting for everyone…', 20); requestAnimationFrame(() => requestAnimationFrame(() => this.room?.send({ t: 'loaded', n: setup.seed }))); },
-      go: at => { this.goAt = at; this.hud.say('', 0); },
-      toLobby: () => { this.toMenu(); this.room.setMe({ ...settings, name: this.myName }, false); },
-      lost: why => { this.room = null; if (this.playing) this.toMenu(); this.screens.show('friends', { error: why === 'host' ? 'The host has closed the room.' : 'Lost touch with the host. If they are still going, join again with the same code.' }); },
+      go: (at, seed) => { if (this.goAt !== Infinity || (seed !== undefined && seed !== this.setup.seed)) return; this.goAt = at; this.hud.say('', 0); },
+      toLobby: () => { this.toMenu(); this.room.setMe({ ...settings, name: this.roomName }, false); },
+      lost: why => { const { code } = this.room || {}; this.room = null; if (this.playing) this.toMenu(); this.screens.show('friends', why === 'host' ? { error: 'The host has closed the room.' } : { error: 'Lost touch with the host. If they are still going, tap Join to get back in.', code }); },
     };
   }
 
@@ -170,28 +175,28 @@ class Game {
   }
 
   async joinRoom(code) {
-    this.screens.show('waiting', { text: `Joining ${code}…` }); this.wait = {}; const wait = this.wait;
+    this.screens.show('waiting', { text: `Looking for room ${code}…` }); this.wait = {}; const wait = this.wait;
     try {
       const room = await GuestRoom.join(code, { ...settings, name: settings.name || 'Racer' }, this.roomEvents());
       if (this.wait !== wait) { room.leave(); return; }
       this.room = room; this.screens.trail = [['home']]; this.screens.show('lobby', null, { keep: false }); this.stayAwake();
-      history.replaceState(history.state, '', location.pathname + (new URLSearchParams(location.search).has('peer') ? location.search : ''));
+      history.replaceState(history.state, '', location.pathname + keepTestSettings());
     } catch (error) {
       if (this.wait !== wait) return;
       const why = { full: 'That room is full.', version: 'You have different versions of the game. Refresh the page on both phones.' }[error.message]
-        || (error.type === 'peer-unavailable' ? `There is no room called ${code} right now. Check the letters, and that the host still has the game open.` : 'Could not connect. Being on the same Wi-Fi as the host usually fixes it.');
+        || (error.message === 'nobody' ? `Could not find room ${code}. Check the letters, and that the host has the game open on their screen, then try again.` : 'Could not get through. Check this phone is online, then try again.');
       this.screens.show('friends', { error: why, code }, { keep: false });
     }
   }
   cancelWait() { this.wait = null; this.screens.show('friends', {}, { keep: false }); }
   leaveRoom() { this.room?.leave(); this.room = null; }
-  roomLink() { const u = new URL(location.href); const peer = u.searchParams.get('peer'); u.search = ''; u.hash = ''; u.searchParams.set('join', this.room.code); if (peer) u.searchParams.set('peer', peer); return u.href; }
+  roomLink() { const u = new URL(location.href); u.search = keepTestSettings(); u.hash = ''; u.searchParams.set('join', this.room.code); return u.href; }
   async share(url) {
     const text = `Race me at Crumbs & Chrome. Room ${this.room.code}`;
     try { if (navigator.share) await navigator.share({ title: 'Crumbs & Chrome', text, url }); else { await navigator.clipboard.writeText(url); this.toast('Link copied'); } } catch { /* they changed their mind */ }
   }
   toast(text) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; document.body.append(t); setTimeout(() => t.remove(), 1800); }
-  profileChanged() { if (this.room) { const me = { ...settings, name: settings.name || (this.room.isHost ? 'Host' : 'Racer') }; this.room.isHost ? this.room.setMe(me) : this.room.setMe(me, this.iAmReady()); } }
+  profileChanged() { if (this.room) { const me = { ...settings, name: this.roomName }; this.room.isHost ? this.room.setMe(me) : this.room.setMe(me, this.iAmReady()); } }
   iAmReady() { return Boolean(this.room?.players.find(p => p.id === this.room.me)?.ready); }
   toggleReady() { this.fullscreen(); this.room.setMe({ ...settings, name: settings.name || 'Racer' }, !this.iAmReady()); }
 
@@ -289,7 +294,7 @@ class Game {
   }
   lapDone(event) {
     if (!this.ghost || event.time < this.ghost.time) {
-      this.ghost = { time: event.time, car: settings.car, path: this.path }; saveGhost(this.setup.track, this.ghost);
+      this.ghost = { time: event.time, car: settings.car, path: this.path }; saveGhost(listFor(this.setup.speed, this.setup.track), this.ghost);
       this.stage.setGhost(settings.car); this.newRecord = true;
     }
     this.path = []; this.ghostAt = 0;
@@ -314,8 +319,8 @@ class Game {
       const row = { id: r.id, place: i + 1, name: person.name, colour: car.colour, car: car.car, time: r.time ?? null, best: r.best || car.bestLap || null, score: r.score, me, bot: person.owner === 'bot', rank: 0 };
       if (!row.bot && !breakaway) {
         const entry = { ...row, name: me ? settings.name || 'No name' : row.name };
-        if (row.best) recordTime(setup.track, 'lap', { ...entry, time: row.best });
-        if (row.time && !r.guessed) row.rank = recordTime(setup.track, setup.laps, entry);
+        if (row.best) recordTime(setup.track, listFor(setup.speed, 'lap'), { ...entry, time: row.best });
+        if (row.time && !r.guessed) row.rank = recordTime(setup.track, listFor(setup.speed, setup.laps), entry);
       }
       return row;
     });

@@ -7,7 +7,7 @@ const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'righ
 export class Controls {
   constructor(settings, on) {
     this.settings = settings; this.on = on; this.held = new Set(); this.active = false;
-    this.touch = { steer: 0, go: false, brake: false }; this.wantUse = false; this.wantReset = false; this.padHeld = {};
+    this.eased = 0; this.touch = { steer: 0, go: false, brake: false }; this.wantUse = false; this.wantReset = false; this.padHeld = {};
     addEventListener('keydown', e => {
       if (!this.active) return;
       if (e.code === 'Escape' || e.code === 'KeyP') { on.pause(); e.preventDefault(); return; }
@@ -33,8 +33,9 @@ export class Controls {
     // Steering follows your thumb: slide either way from the middle of the pad.
     let finger = null;
     const steer = e => {
-      const box = this.pad.getBoundingClientRect(), v = clamp((e.clientX - box.left - box.width / 2) / (box.width * 0.27), -1, 1);
-      this.touch.steer = Math.abs(v) < 0.12 ? 0 : v; this.knob.style.transform = `translateX(${v * box.width * 0.27}px)`;
+      const box = this.pad.getBoundingClientRect(), v = clamp((e.clientX - box.left - box.width / 2) / (box.width * 0.34), -1, 1), size = Math.max(0, (Math.abs(v) - 0.08) / 0.92);
+      this.touch.steer = Math.sign(v) * size ** 1.5;               // small slides steer gently
+      this.knob.style.transform = `translateX(${v * box.width * 0.34}px)`;
     };
     const end = e => { if (e.pointerId !== finger) return; finger = null; this.touch.steer = 0; this.knob.style.transform = ''; this.pad.classList.remove('on'); };
     this.pad.addEventListener('pointerdown', e => { finger = e.pointerId; this.pad.setPointerCapture(finger); this.pad.classList.add('on'); steer(e); e.preventDefault(); });
@@ -49,7 +50,9 @@ export class Controls {
     this.root.addEventListener('contextmenu', e => e.preventDefault());
   }
 
-  start() { this.active = true; this.letGo(); this.root.classList.toggle('auto', this.settings.auto); this.root.classList.toggle('lefty', this.settings.lefty); }
+  start() { this.active = true; this.letGo(); this.dress(); }
+  // Show the buttons this player has chosen to use.
+  dress() { this.root.classList.toggle('auto', this.settings.auto); this.root.classList.toggle('lefty', this.settings.lefty); }
   stop() { this.active = false; this.letGo(); }
   letGo() { this.held.clear(); this.touch.go = this.touch.brake = false; this.touch.steer = 0; this.knob.style.transform = ''; this.wantUse = this.wantReset = false; }
 
@@ -58,7 +61,10 @@ export class Controls {
     const h = this.held, out = { steer: 0, go: 0, brake: 0, use: this.wantUse, reset: this.wantReset };
     this.wantUse = this.wantReset = false;
     const touching = document.body.classList.contains('touching');
-    out.steer = (h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0) || this.touch.steer;
+    // Thumbs and keys jump straight from nothing to full lock, so turn the wheel over a moment.
+    const want = (h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0) || this.touch.steer;
+    this.eased += (want - this.eased) * (Math.abs(want) < Math.abs(this.eased) ? 0.3 : 0.15);
+    out.steer = Math.abs(this.eased) < 0.01 ? 0 : this.eased;
     out.brake = h.has('brake') || this.touch.brake ? 1 : 0;
     out.go = h.has('go') || this.touch.go || (touching && this.settings.auto && !out.brake) ? 1 : 0;
     const pad = [...(navigator.getGamepads?.() || [])].find(p => p?.connected && p.buttons.length > 7);

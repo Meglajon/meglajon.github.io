@@ -3,33 +3,37 @@
 // so everybody you race with ends up with the same best times.
 import { TRACKS } from './data/tracks/index.js';
 import { CARS, COLOURS } from './data/cars.js';
-import { LAP_CHOICES } from './config.js';
+import { LAP_CHOICES, SPEEDS } from './config.js';
 
 const KEY = 'crumbs-and-chrome', KEEP = 10;
 const DEFAULTS = {
-  name: '', car: 'pip', colour: 'red', sound: 0.8, music: 0.5, view: 'chase', auto: true, lefty: false, buzz: true,
-  setup: { mode: 'race', track: 'sprouts', cup: 'crumb', laps: 3, target: 3, level: 'lively', bots: 5, items: true },
+  name: '', car: 'pip', colour: 'red', sound: 0.8, music: 0.5, view: 'chase', auto: false, lefty: false, buzz: true,
+  setup: { mode: 'race', track: 'sprouts', cup: 'crumb', laps: 3, target: 3, level: 'lively', speed: 'steady', bots: 5, items: true },
 };
 
 const read = name => { try { return JSON.parse(localStorage.getItem(`${KEY}/${name}`)); } catch { return null; } };
 const write = (name, value) => { try { localStorage.setItem(`${KEY}/${name}`, JSON.stringify(value)); } catch { /* private browsing or full: play on without saving */ } };
 
 const saved = read('settings') || {};
+if (!saved.setup?.speed) delete saved.auto;              // the pedal became the usual way to drive when speeds arrived
 export const settings = { ...DEFAULTS, ...saved, setup: { ...DEFAULTS.setup, ...saved.setup } };
 export const saveSettings = () => write('settings', settings);
 
 export const cleanName = text => String(text ?? '').replace(/[^\p{L}\p{N} .'!-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12);
 
 // ---- best times. A list is 'lap' for single laps, or a number of laps for whole races.
+// Each speed keeps its own lists; flat-out ones have the plain names.
 
 export const LISTS = ['lap', ...LAP_CHOICES];
+export const listFor = (speed, list) => (speed === 'flat' ? String(list) : `${speed}-${list}`);
+const ALL_LISTS = Object.keys(SPEEDS).flatMap(s => LISTS.map(l => listFor(s, l)));
 const board = cleanBoard(read('board'));
 
 export function bestTimes(track, list) { return board[track]?.[list] || []; }
 
 export function recordTime(track, list, { name, car, colour, time }) {
   const entry = cleanEntry({ name, car, colour, time, when: Date.now() });
-  if (!entry || !LISTS.includes(list)) return 0;
+  if (!entry || !ALL_LISTS.includes(String(list))) return 0;
   const rank = insert(board, track, list, entry);
   write('board', board);
   return rank;
@@ -61,7 +65,7 @@ function cleanEntry(e) {
 }
 function cleanBoard(raw) {
   const out = {};
-  for (const { id } of TRACKS) for (const list of LISTS) {
+  for (const { id } of TRACKS) for (const list of ALL_LISTS) {
     const times = raw?.[id]?.[list];
     if (Array.isArray(times)) for (const e of times.slice(0, KEEP)) { const entry = cleanEntry(e); if (entry) insert(out, id, list, entry); }
   }

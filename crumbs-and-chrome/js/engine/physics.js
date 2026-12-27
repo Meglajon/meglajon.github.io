@@ -44,7 +44,7 @@ export function stepCar(car, input, dt, track, say) {
 
   if (!car.air) {
     const go = spinning ? 0 : input.go, brake = spinning ? 0.25 : input.brake;
-    if (boosting) forward += P.boostPush * dt * clamp(1 - forward / top, 0, 1) * 3;
+    if (boosting) forward += P.boostPush * spec.pace * dt * clamp(1 - forward / top, 0, 1) * 3;
     if (go > 0 && forward < top) forward += spec.accel * go * dt * (1 - Math.pow(clamp(forward / top, 0, 1), 2.4));
     if (forward > top) forward -= (forward - top) * Math.min(1, (surface.drag + 1.6) * dt);
     if (brake > 0) {
@@ -82,7 +82,7 @@ function moveUpAndDown(car, dt, track, say) {
   if (!car.air) {
     // Where the car would be a moment from now if nothing held it up. If the ground is
     // at least that high it is still touching; if the ground has dropped away, it flies.
-    const free = car.y + (car.vy - P.gravity * dt) * dt;
+    const free = car.y + (car.vy - P.gravity * car.spec.gravity * dt) * dt;
     if (ground && ground.y >= free - 0.03) {
       const climb = Math.hypot(car.vx, car.vz) * 0.5;
       car.vy = clamp((ground.y - car.y) / dt, -climb, climb);
@@ -94,7 +94,7 @@ function moveUpAndDown(car, dt, track, say) {
   }
   if (car.air) {
     car.airTime += dt;
-    car.vy -= P.gravity * dt;
+    car.vy -= P.gravity * car.spec.gravity * dt;
     car.y += car.vy * dt;
     if (ground && car.vy <= 0 && car.y <= ground.y) {
       const hard = -car.vy;

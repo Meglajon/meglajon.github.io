@@ -3,8 +3,8 @@
 // bots and decides who has won. Nothing in here touches the screen or the network:
 //   events  things worth hearing or seeing (the picture and sound read these)
 //   outbox  things the other phones need to know (net/room.js sends these)
-import { STEP, COUNTDOWN, PHYSICS, LEVELS, BREAKAWAY } from '../config.js';
-import { carById } from '../data/cars.js';
+import { STEP, COUNTDOWN, PHYSICS, LEVELS, SPEEDS, BREAKAWAY } from '../config.js';
+import { carById, paced } from '../data/cars.js';
 import { ITEM_IDS, chooseItem, JAM, CORK, FIZZ_TIME, BUBBLE_TIME, PICKUP_RETURN } from '../data/items.js';
 import { makeCar, placeCar, stepCar, bumpCarIntoShapes, bumpCarIntoWalls, bumpCars } from './physics.js';
 import { Driver } from './bots.js';
@@ -15,8 +15,8 @@ const HANDS_OFF = { steer: 0, go: 0, brake: 0 };
 const TIDY_UP = 45;                      // seconds everyone else gets once the first person finishes
 
 export class Race {
-  constructor({ track, entries, mode = 'race', laps = 3, target = 3, items = true, level = 'lively', seed = 1, me = 'me', host = true }) {
-    Object.assign(this, { track, mode, laps, target, items: items && mode !== 'trial', level: LEVELS[level], me, host });
+  constructor({ track, entries, mode = 'race', laps = 3, target = 3, items = true, level = 'lively', speed = 'flat', seed = 1, me = 'me', host = true }) {
+    Object.assign(this, { track, mode, laps, target, items: items && mode !== 'trial', level: LEVELS[level], pace: SPEEDS[speed].pace, me, host });
     this.random = seeded(seed + (host ? 0 : 7919));
     this.time = -COUNTDOWN;
     this.goAt = 0;                       // cars are held until this moment
@@ -26,7 +26,7 @@ export class Race {
     this.nextId = 1;
     this.over = null; this.closing = null; this.round = 1; this.roundOver = null;
     this.say = (type, data) => this.events.push({ type, ...data });
-    this.cars = entries.map(e => makeCar({ ...e }, carById(e.car)));
+    this.cars = entries.map(e => makeCar({ ...e }, paced(carById(e.car), this.pace)));
     this.cars.forEach(car => { car.score = 0; car.laps = 0; car.safe = 0; car.drivers = null; car.net = null; });
     this.lineUp(0, this.cars);
     this.mine = car => car.owner === me || (host && car.owner === 'bot');
@@ -179,7 +179,7 @@ export class Race {
     const { track } = this;
     for (const cork of this.corks) {
       const age = this.time - cork.from;
-      cork.s += CORK.speed * STEP;
+      cork.s += CORK.speed * this.pace * STEP;
       let aim = track.line ? track.line.lat[track.indexAt(cork.s)] : 0, nearest = 16;
       for (const car of this.cars) {
         const gap = car.dist - cork.s;
@@ -290,7 +290,7 @@ export class Race {
       case 'jam': this.jams.push({ ...message, until: message.from + JAM.life }); break;
       case 'cork': {
         const late = clamp(this.time - message.from, 0, 0.5);
-        this.corks.push({ ...message, s: message.s + late * CORK.speed, x: car?.x || 0, y: car?.y || 0, z: car?.z || 0 });
+        this.corks.push({ ...message, s: message.s + late * CORK.speed * this.pace, x: car?.x || 0, y: car?.y || 0, z: car?.z || 0 });
         break;
       }
       case 'hit':

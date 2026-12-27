@@ -57,7 +57,7 @@ export class Camera {
 
   // A slow drift round the track for the menus.
   tour(track, time) {
-    const s = time * 7, a = track.pose(s), b = track.pose(s + 26), swing = Math.sin(time * 0.13);
+    const s = time * 6, a = track.glide(s), b = track.glide(s + 24, 20), swing = Math.sin(time * 0.13);
     this.lens.position.set(a.x + Math.sin(time * 0.1) * 9, 15 + swing * 3, a.z + 13);
     this.lens.lookAt(b.x, 0, b.z - 2);
     this.fresh = true;

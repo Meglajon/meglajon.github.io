@@ -7,8 +7,10 @@ import { TRACKS, CUPS, trackById } from '../js/data/tracks/index.js';
 import { CARS } from '../js/data/cars.js';
 import { chooseItem, ITEM_IDS } from '../js/data/items.js';
 import { seeded } from '../js/engine/maths.js';
-import { blendBoard, bestTimes, cleanName, clock, clearBoard } from '../js/store.js';
-import { cleanCode, makeCode, fairEvent } from '../js/net/room.js';
+import { blendBoard, bestTimes, listFor, recordTime, cleanName, clock, clearBoard } from '../js/store.js';
+import { cleanCode, makeCode } from '../js/net/room.js';
+import { cleanSetup, cleanSettings, fairEvent } from '../js/net/clean.js';
+import { packet, unwrap } from '../js/net/relay.js';
 
 const bots = n => Array.from({ length: n }, (_, i) => ({ id: i, name: `Bot ${i}`, car: CARS[i % CARS.length].id, colour: 'red', owner: 'bot' }));
 const run = (race, until, limit = 400) => { while (!until(race) && race.time < limit) { race.step(); race.outbox.length = 0; } return race; };
@@ -80,6 +82,34 @@ test('scoreboards blend without duplicates, and nonsense from other phones is ig
 test('the host only accepts sensible messages', () => {
   assert.ok(fairEvent({ type: 'take', car: 1, i: 3 }));
   for (const bad of [null, { type: 'end', car: 1 }, { type: 'constructor', car: 1 }, { type: 'take', car: 1, i: 'length' }, { type: 'jam', car: 1, x: NaN, y: 0, z: 0, from: 1 }, { type: 'hit', car: 1, extra: {} }]) assert.ok(!fairEvent(bad));
+});
+
+test('a race sent by another phone is made safe before it is used', () => {
+  assert.equal(cleanSetup(null), null); assert.equal(cleanSetup({ entries: [] }), null);
+  const s = cleanSetup({ mode: 'constructor', track: '../x', laps: 9999, entries: Array(20).fill({ name: '<i>', car: 'tank', owner: 'p1' }), cup: { id: 'nope' } });
+  assert.deepEqual([s.mode, s.track, s.laps, s.entries.length, s.entries[3].car, s.entries[3].id, s.cup], ['race', 'sprouts', 3, 8, 'pip', 3, null]);
+  assert.equal(cleanSettings({ bots: -4 }).bots, 0);
+});
+
+test('relay messages survive being split up and joined together', () => {
+  const post = (topic, body) => { const t = new TextEncoder().encode(topic); return packet(0x30, [t.length >> 8, t.length & 255, ...t], new TextEncoder().encode(body)); };
+  const long = JSON.stringify({ name: 'Zoë 🏁', filler: 'x'.repeat(20000) }), all = [...post('a/b', '{"t":"here"}'), ...post('a/c', long)];
+  let rest = new Uint8Array(0); const seen = [];
+  for (let i = 0; i < all.length; i += 777) { const bytes = new Uint8Array([...rest, ...all.slice(i, i + 777)]); let got; [got, rest] = unwrap(bytes); seen.push(...got); }
+  assert.deepEqual(seen.map(m => [m.topic, m.message]), [['a/b', '{"t":"here"}'], ['a/c', long]]); assert.equal(rest.length, 0);
+});
+
+test('the menu camera glides without jumps', () => {
+  for (const def of TRACKS) {
+    const track = new Track(def); let last = track.glide(0), step = 6 / 60;
+    for (let s = step; s < track.length * 1.1; s += step) { const p = track.glide(s), moved = Math.hypot(p.x - last.x, p.z - last.z); assert.ok(moved < step * 1.35, `${def.name} jumped ${moved}`); last = p; }
+  }
+});
+
+test('each speed keeps its own best times', () => {
+  clearBoard(); const run = { name: 'Amy', car: 'pip', colour: 'red' };
+  recordTime('tiles', listFor('steady', 3), { ...run, time: 90 }); recordTime('tiles', listFor('flat', 3), { ...run, time: 60 });
+  assert.deepEqual([bestTimes('tiles', listFor('steady', 3))[0].time, bestTimes('tiles', listFor('flat', 3))[0].time, bestTimes('tiles', listFor('quick', 3)).length], [90, 60, 0]);
 });
 
 test('names, codes and times are tidy', () => {

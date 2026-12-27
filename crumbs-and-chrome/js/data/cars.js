@@ -20,6 +20,12 @@ export const CARS = [
     top: 23.0, accel: 22.0, turn: 3.03, grip: 7.7, weight: 1.30, rough: 0.92 },
 ];
 
+// The same car at a gentler pace. Steering calms down with it, and gravity eases too, so a
+// jump follows exactly the same arc whatever the speed. Corners slow you less at a gentle
+// pace, which would favour the car with the highest top speed, so top speeds draw closer.
+const MIDDLE = 23.1;
+export const paced = (car, pace) => ({ ...car, top: (MIDDLE + (car.top - MIDDLE) * pace ** 2.4) * pace, accel: car.accel * pace, turn: car.turn * (0.45 + 0.55 * pace), gravity: pace * pace, pace });
+
 export const COLOURS = [
   { id: 'red',    name: 'Post box',  hex: 0xd7263d },
   { id: 'orange', name: 'Satsuma',   hex: 0xff7a1a },
