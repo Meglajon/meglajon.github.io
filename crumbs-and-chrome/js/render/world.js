@@ -339,7 +339,7 @@ export class World {
         const [fire, rings] = parts, near = now.warn;
         fire.visible = now.on; rings.visible = now.on || near;
         fire.position.set(h.x, 0.15, h.z); rings.position.set(h.x, 0.02, h.z);
-        fire.scale.set(1, 0.75 + Math.sin(time * 31) * 0.14 + Math.sin(time * 47) * 0.1, 1); fire.rotation.y = time * 0.7;
+        const wide = h.r / 2.7; rings.scale.set(wide, 1, wide); fire.scale.set(wide, 0.75 + Math.sin(time * 31) * 0.14 + Math.sin(time * 47) * 0.1, wide); fire.rotation.y = time * 0.7;
       } else if (h.look === 'drip') {
         const [drop, splash] = parts, fall = (now.phase - h.share) / (1 - h.share);       // hangs, then falls in time for the splash
         drop.visible = !now.on; const f = Math.max(0, (fall - 0.7) / 0.3);

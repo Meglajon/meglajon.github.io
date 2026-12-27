@@ -15,7 +15,7 @@ export const sprouts = {
     { kind: 'stick', look: 'gravy', x: 12, z: 18, rx: 3.4, rz: 2.2 },
     { kind: 'slip', look: 'cranberry', x: -52, z: -10, rx: 3.6, rz: 2.6 },
   ],
-  hazards: [{ kind: 'slide', look: 'sproutroll', x: 33, z: 40, x2: 33, z2: 27, r: 1.7, every: 5 }],
+  hazards: [{ kind: 'slide', look: 'sproutroll', x: 33, z: 40.6, x2: 33, z2: 36.6, r: 1.7, every: 5 }],
   boosts: [[0.045, 1.5], [0.40, 0], [0.62, -1.5]],
   pickups: [0.15, 0.36, 0.6, 0.83],
   props: [
@@ -44,7 +44,7 @@ export const pudding = {
     { kind: 'stick', look: 'custard', x: 62, z: 3, rx: 2.6, rz: 3.6 },
     { kind: 'slip', look: 'cream', x: -14, z: 10, rx: 4, rz: 2.6, rot: -0.7 },
   ],
-  hazards: [{ kind: 'mover', look: 'train', speed: 10.5, cars: 3, spacing: 5.8, w: 2.8, d: 5, path: [[-46, 2], [-34, 5], [-24, 0], [-21, -14], [-25, -24], [-36, -24], [-42, -16], [-46, -6]] }],
+  hazards: [{ kind: 'mover', look: 'train', speed: 10.5, cars: 2, spacing: 5.8, w: 2.8, d: 5, path: [[-46, 2], [-34, 5], [-24, 0], [-21, -14], [-25, -24], [-36, -24], [-42, -16], [-46, -6]] }],
   boosts: [[0.075, 0], [0.335, 0], [0.74, 1.4]],
   pickups: [0.03, 0.25, 0.5, 0.82],
   props: [

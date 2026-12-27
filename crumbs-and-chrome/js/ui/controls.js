@@ -4,10 +4,26 @@ import { clamp } from '../engine/maths.js';
 
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'go', KeyW: 'go', ArrowDown: 'brake', KeyS: 'brake', Space: 'use', Enter: 'use', KeyE: 'use', KeyR: 'reset' };
 
+// A pad with a knob that slides along one direction. `moved` gets -1 to 1 from the middle.
+function slidePad(pad, knob, along, moved) {
+  let finger = null;
+  const reach = 0.34;
+  const move = e => {
+    const box = pad.getBoundingClientRect(), long = along === 'x' ? box.width : box.height, from = along === 'x' ? e.clientX - box.left : e.clientY - box.top;
+    const v = clamp((from - long / 2) / (long * reach), -1, 1);
+    knob.style.transform = `translate${along.toUpperCase()}(${v * long * reach}px)`;
+    moved(v);
+  };
+  pad.letGo = () => { finger = null; knob.style.transform = ''; pad.classList.remove('on'); moved(0); };
+  pad.addEventListener('pointerdown', e => { finger = e.pointerId; pad.setPointerCapture(finger); pad.classList.add('on'); move(e); e.preventDefault(); });
+  pad.addEventListener('pointermove', e => { if (e.pointerId === finger) move(e); });
+  for (const type of ['pointerup', 'pointercancel']) pad.addEventListener(type, e => { if (e.pointerId === finger) pad.letGo(); });
+}
+
 export class Controls {
   constructor(settings, on) {
     this.settings = settings; this.on = on; this.held = new Set(); this.active = false;
-    this.eased = 0; this.touch = { steer: 0, go: false, brake: false }; this.wantUse = false; this.wantReset = false; this.padHeld = {};
+    this.eased = 0; this.touch = { steer: 0, go: 0, brake: 0 }; this.wantUse = false; this.wantReset = false; this.padHeld = {};
     addEventListener('keydown', e => {
       if (!this.active) return;
       if (e.code === 'Escape' || e.code === 'KeyP') { on.pause(); e.preventDefault(); return; }
@@ -26,26 +42,18 @@ export class Controls {
   build() {
     this.knob = el('i');
     this.pad = el('div.steer', { 'aria-hidden': 'true' }, el('b', '‹'), this.knob, el('b', '›'));
-    this.go = el('div.pedal.go', { 'aria-hidden': 'true' }, 'Go');
-    this.brake = el('div.pedal.brake', { 'aria-hidden': 'true' }, 'Brake');
+    this.lever = el('i');
+    this.slider = el('div.drive', { 'aria-hidden': 'true' }, el('b', 'Go'), this.lever, el('b', 'Back'));
     this.item = el('button.item', { 'aria-label': 'Use pick-up' });
-    this.root = el('div.touch', this.pad, el('div.pedals', this.brake, this.go), this.item);
-    // Steering follows your thumb: slide either way from the middle of the pad.
-    let finger = null;
-    const steer = e => {
-      const box = this.pad.getBoundingClientRect(), v = clamp((e.clientX - box.left - box.width / 2) / (box.width * 0.34), -1, 1), size = Math.max(0, (Math.abs(v) - 0.08) / 0.92);
-      this.touch.steer = Math.sign(v) * size ** 1.5;               // small slides steer gently
-      this.knob.style.transform = `translateX(${v * box.width * 0.34}px)`;
-    };
-    const end = e => { if (e.pointerId !== finger) return; finger = null; this.touch.steer = 0; this.knob.style.transform = ''; this.pad.classList.remove('on'); };
-    this.pad.addEventListener('pointerdown', e => { finger = e.pointerId; this.pad.setPointerCapture(finger); this.pad.classList.add('on'); steer(e); e.preventDefault(); });
-    this.pad.addEventListener('pointermove', e => { if (e.pointerId === finger) steer(e); });
-    this.pad.addEventListener('pointerup', end); this.pad.addEventListener('pointercancel', end);
-    const press = (node, name) => {
-      node.addEventListener('pointerdown', e => { node.setPointerCapture(e.pointerId); this.touch[name] = true; node.classList.add('on'); e.preventDefault(); });
-      for (const type of ['pointerup', 'pointercancel']) node.addEventListener(type, () => { this.touch[name] = false; node.classList.remove('on'); });
-    };
-    press(this.go, 'go'); press(this.brake, 'brake');
+    this.root = el('div.touch', this.pad, this.slider, this.item);
+    // Both pads follow your thumb: slide either way from the middle, let go and they spring back.
+    // The first and last little bit of travel are ignored so it is easy to hold still or hold flat.
+    slidePad(this.pad, this.knob, 'x', v => { this.touch.steer = Math.sign(v) * clamp((Math.abs(v) - 0.08) / 0.92, 0, 1) ** 1.5; });
+    slidePad(this.slider, this.lever, 'y', v => {
+      const size = clamp((Math.abs(v) - 0.12) / 0.7, 0, 1);
+      this.touch.go = v < 0 ? size : 0; this.touch.brake = v > 0 ? size : 0;
+      this.slider.classList.toggle('go', this.touch.go > 0); this.slider.classList.toggle('stop', this.touch.brake > 0);
+    });
     this.item.addEventListener('pointerdown', e => { this.wantUse = true; e.preventDefault(); });
     this.root.addEventListener('contextmenu', e => e.preventDefault());
   }
@@ -54,7 +62,7 @@ export class Controls {
   // Show the buttons this player has chosen to use.
   dress() { this.root.classList.toggle('auto', this.settings.auto); this.root.classList.toggle('lefty', this.settings.lefty); }
   stop() { this.active = false; this.letGo(); }
-  letGo() { this.held.clear(); this.touch.go = this.touch.brake = false; this.touch.steer = 0; this.knob.style.transform = ''; this.wantUse = this.wantReset = false; }
+  letGo() { this.held.clear(); this.pad.letGo(); this.slider.letGo(); this.eased = 0; this.wantUse = this.wantReset = false; }
 
   // Auto-accelerate is for touch only: with keys or a controller you always have a pedal.
   read() {
@@ -65,8 +73,8 @@ export class Controls {
     const want = (h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0) || this.touch.steer;
     this.eased += (want - this.eased) * (Math.abs(want) < Math.abs(this.eased) ? 0.3 : 0.15);
     out.steer = Math.abs(this.eased) < 0.01 ? 0 : this.eased;
-    out.brake = h.has('brake') || this.touch.brake ? 1 : 0;
-    out.go = h.has('go') || this.touch.go || (touching && this.settings.auto && !out.brake) ? 1 : 0;
+    out.brake = h.has('brake') ? 1 : this.touch.brake;
+    out.go = h.has('go') || (touching && this.settings.auto && !out.brake) ? 1 : this.touch.go;
     const pad = [...(navigator.getGamepads?.() || [])].find(p => p?.connected && p.buttons.length > 7);
     if (pad) {
       const x = pad.axes[0] || 0, b = i => pad.buttons[i]?.value || 0;

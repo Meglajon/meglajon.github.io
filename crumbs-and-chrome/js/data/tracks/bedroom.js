@@ -14,7 +14,7 @@ export const homework = {
     { kind: 'stick', look: 'glue', x: -6, z: 15, rx: 4, rz: 2.4 },
     { kind: 'slip', look: 'cola', x: -58, z: 4, rx: 3.4, rz: 4 },
   ],
-  hazards: [{ kind: 'slide', look: 'pencilroll', x: -14, z: -4, x2: -3, z2: -13, w: 1.2, d: 9, rot: -0.88, every: 5.6 }],
+  hazards: [{ kind: 'slide', look: 'pencilroll', x: -13, z: -3.4, x2: -5, z2: -4.6, w: 1.2, d: 8, rot: -0.88, every: 5.6 }],
   boosts: [[0.05, 0], [0.345, 0], [0.88, 1.4]],
   pickups: [0.09, 0.28, 0.53, 0.78],
   props: [
@@ -37,7 +37,7 @@ export const carpet = {
     { kind: 'stick', look: 'jam', x: 4, z: -18, rx: 3.6, rz: 2.4, rot: 0.2 },
     { kind: 'slip', look: 'marbles', x: -60, z: -6, rx: 3.6, rz: 4 },
   ],
-  hazards: [{ kind: 'mover', look: 'train', speed: 11, cars: 3, spacing: 5.8, w: 2.8, d: 5, path: [[2, 12], [2, 0], [10, -5], [26, -1], [34, 4], [34, 16], [26, 24], [10, 23]] }],
+  hazards: [{ kind: 'mover', look: 'train', speed: 11, cars: 2, spacing: 5.8, w: 2.8, d: 5, path: [[2, 12], [2, 0], [10, -5], [26, -1], [34, 4], [34, 16], [26, 24], [10, 23]] }],
   boosts: [[0.06, 0], [0.475, 0], [0.62, 1.4]],
   pickups: [0.03, 0.2, 0.55, 0.77],
   props: [

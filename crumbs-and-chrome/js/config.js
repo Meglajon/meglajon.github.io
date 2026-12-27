@@ -15,10 +15,13 @@ export const MODES = {
   trial:     { name: 'Time trial', text: 'Just you, the clock and the ghost of your best lap.' },
 };
 
+// Computer drivers. top: share of full speed they use on the straights. pace: how briskly they
+// corner. wait: how much they ease off when well ahead of the nearest person. chance: how often
+// they bother to use a pick-up.
 export const LEVELS = {
-  gentle: { name: 'Gentle', pace: 0.84, wobble: 0.30, items: 0.25 },
-  lively: { name: 'Lively', pace: 0.93, wobble: 0.16, items: 0.55 },
-  fierce: { name: 'Fierce', pace: 1.00, wobble: 0.06, items: 1.00 },
+  gentle: { name: 'Gentle', top: 0.80, pace: 0.76, wobble: 0.30, wait: 0.22, chance: 0.35 },
+  lively: { name: 'Lively', top: 0.90, pace: 0.86, wobble: 0.18, wait: 0.13, chance: 0.65 },
+  fierce: { name: 'Fierce', top: 1.00, pace: 1.00, wobble: 0.06, wait: 0.00, chance: 1.00 },
 };
 
 // How fast everybody's cars are. Same for the whole race, so it is always fair.

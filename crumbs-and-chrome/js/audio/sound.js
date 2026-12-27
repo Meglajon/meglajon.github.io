@@ -1,8 +1,6 @@
 // All sounds are made on the spot with the Web Audio API: no recordings to download.
 import { clamp } from '../engine/maths.js';
-
-// Each car's engine: pitch at rest, pitch range, and how rough it sounds.
-const ENGINES = { pip: [62, 150, 'sawtooth'], dart: [84, 230, 'sawtooth'], nipper: [74, 170, 'square'], brick: [44, 104, 'sawtooth'], duchess: [52, 120, 'square'], mudlark: [46, 112, 'square'] };
+import { EngineSound } from './engine.js';
 
 export class Sound {
   constructor() { this.level = { sound: 0.8, music: 0.5 }; this.ready = false; }
@@ -30,13 +28,12 @@ export class Sound {
   }
 
   makeEngine() {
-    const { ctx } = this, e = this.engine = {};
-    e.a = ctx.createOscillator(); e.b = ctx.createOscillator(); e.b.type = 'triangle';
-    e.filter = ctx.createBiquadFilter(); e.filter.type = 'lowpass'; e.filter.frequency.value = 300; e.filter.Q.value = 2;
-    e.gain = ctx.createGain(); e.gain.gain.value = 0;
-    const mixB = ctx.createGain(); mixB.gain.value = 0.8;
-    e.a.connect(e.filter); e.b.connect(mixB); mixB.connect(e.filter); e.filter.connect(e.gain); e.gain.connect(this.out);
-    e.a.start(); e.b.start();
+    const { ctx } = this;
+    this.engine = new EngineSound(ctx, this.out);
+    // Tyres and wind: a low rush that grows with speed.
+    const r = this.rush = { src: ctx.createBufferSource(), filter: ctx.createBiquadFilter(), gain: ctx.createGain() };
+    r.src.buffer = this.noise; r.src.loop = true; r.filter.type = 'lowpass'; r.filter.frequency.value = 300; r.gain.gain.value = 0;
+    r.src.connect(r.filter); r.filter.connect(r.gain); r.gain.connect(this.out); r.src.start();
     const s = this.skid = {}; s.src = ctx.createBufferSource(); s.src.buffer = this.noise; s.src.loop = true;
     s.filter = ctx.createBiquadFilter(); s.filter.type = 'bandpass'; s.filter.frequency.value = 1500; s.filter.Q.value = 4;
     s.gain = ctx.createGain(); s.gain.gain.value = 0; s.src.connect(s.filter); s.filter.connect(s.gain); s.gain.connect(this.out); s.src.start();
@@ -44,15 +41,12 @@ export class Sound {
 
   drive(car, on) {
     if (!this.ready) return;
-    const now = this.ctx.currentTime, e = this.engine;
-    if (!car || !on || car.fallen || car.out) { e.gain.gain.setTargetAtTime(0, now, 0.08); this.skid.gain.gain.setTargetAtTime(0, now, 0.05); return; }
-    const [low, range, wave] = ENGINES[car.spec.id], pace = clamp(Math.abs(car.speed) / car.spec.top, 0, 1.4);
-    if (e.a.type !== wave) e.a.type = wave;
-    // Four gears, so the note climbs and drops back as you speed up.
-    const gear = Math.min(3, Math.floor(pace * 4)), within = pace * 4 - gear, pitch = low + range * (0.22 + gear * 0.16 + within * 0.3) + (car.air ? 26 : 0);
-    e.a.frequency.setTargetAtTime(pitch, now, 0.05); e.b.frequency.setTargetAtTime(pitch / 2, now, 0.05);
-    e.filter.frequency.setTargetAtTime(260 + pace * 900, now, 0.08);
-    e.gain.gain.setTargetAtTime(0.075 + pace * 0.05, now, 0.08);
+    const now = this.ctx.currentTime;
+    if (!car || !on || car.fallen || car.out) { this.engine.hush(); for (const g of [this.skid, this.rush]) g.gain.gain.setTargetAtTime(0, now, 0.06); return; }
+    const pace = clamp(Math.abs(car.speed) / car.spec.top, 0, 1.3);
+    this.engine.load(car.spec.id); this.engine.run(Math.min(pace, 1.05), car.spin > 0 ? 0.2 : car.gas, car.air);
+    this.rush.gain.gain.setTargetAtTime(car.air ? 0.03 : pace * (car.surface === 'table' ? 0.11 : 0.06), now, 0.1);
+    this.rush.filter.frequency.setTargetAtTime(220 + pace * 520, now, 0.1);
     const slide = car.air ? 0 : clamp((Math.abs(car.slide) - 4) / 8, 0, 1) + (car.spin > 0 ? 0.6 : 0);
     this.skid.gain.gain.setTargetAtTime(slide * 0.13, now, 0.04);
     this.skid.filter.frequency.setTargetAtTime(1100 + pace * 700, now, 0.1);

@@ -136,8 +136,12 @@ export class Race {
     if (id) { this.jams = this.jams.filter(j => j.id !== id); this.corks = this.corks.filter(c => c.id !== id); }
     const saved = car.bubble > 0;
     if (saved) car.bubble = 0;
-    else { car.spin = PHYSICS.spinTime; car.boost = 0; car.vx *= 0.4; car.vz *= 0.4; }
-    car.safe = saved ? 0.8 : PHYSICS.spinTime + 1.2;
+    else {
+      // Scenery only makes you wobble. A proper spin is saved for things other racers do to you.
+      const gentle = what === 'flame' || what === 'drip', keep = gentle ? 0.72 : 0.4;
+      car.spin = gentle ? 0.3 : PHYSICS.spinTime; car.boost = 0; car.vx *= keep; car.vz *= keep;
+    }
+    car.safe = saved ? 0.8 : car.spin + 1.4;
     this.tell('hit', { car: car.id, what, id, saved });
   }
 

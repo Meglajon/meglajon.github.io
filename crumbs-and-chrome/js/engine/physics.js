@@ -8,7 +8,7 @@ export function makeCar(entry, spec) {
     ...entry, spec,
     x: 0, y: 0, z: 0, heading: 0, vx: 0, vy: 0, vz: 0, px: 0, py: 0, pz: 0, pheading: 0,
     air: false, airTime: 0, spin: 0, boost: 0, bubble: 0, ghost: 0, fallen: 0, lost: 0, tow: 0,
-    item: null, near: 0, dist: 0, lat: 0, surface: 'road', steer: 0, speed: 0, slide: 0,
+    item: null, near: 0, dist: 0, lat: 0, surface: 'road', steer: 0, speed: 0, slide: 0, gas: 0,
     lapStart: 0, lastLap: 0, bestLap: 0, finish: null, out: false, place: 1,
   };
 }
@@ -44,8 +44,12 @@ export function stepCar(car, input, dt, track, say) {
 
   if (!car.air) {
     const go = spinning ? 0 : input.go, brake = spinning ? 0.25 : input.brake;
+    car.gas = go;
+    // Pushing the slider part of the way holds a middling speed rather than creeping up to full.
+    const aim = top * (0.3 + 0.7 * go);
     if (boosting) forward += P.boostPush * spec.pace * dt * clamp(1 - forward / top, 0, 1) * 3;
-    if (go > 0 && forward < top) forward += spec.accel * go * dt * (1 - Math.pow(clamp(forward / top, 0, 1), 2.4));
+    if (go > 0 && forward < aim) forward += spec.accel * (0.35 + 0.65 * go) * dt * (1 - Math.pow(clamp(forward / aim, 0, 1), 2.4));
+    else if (go > 0 && forward < top) forward -= (forward - aim) * Math.min(1, P.coast * dt);
     if (forward > top) forward -= (forward - top) * Math.min(1, (surface.drag + 1.6) * dt);
     if (brake > 0) {
       if (forward > 0.4) forward = Math.max(0, forward - P.brake * brake * dt);

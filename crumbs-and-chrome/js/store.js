@@ -8,7 +8,7 @@ import { LAP_CHOICES, SPEEDS } from './config.js';
 const KEY = 'crumbs-and-chrome', KEEP = 10;
 const DEFAULTS = {
   name: '', car: 'pip', colour: 'red', sound: 0.8, music: 0.5, view: 'chase', auto: false, lefty: false, buzz: true,
-  setup: { mode: 'race', track: 'sprouts', cup: 'crumb', laps: 3, target: 3, level: 'lively', speed: 'steady', bots: 5, items: true },
+  setup: { mode: 'race', track: 'sprouts', cup: 'crumb', laps: 3, target: 3, level: 'gentle', speed: 'steady', bots: 5, items: true },
 };
 
 const read = name => { try { return JSON.parse(localStorage.getItem(`${KEY}/${name}`)); } catch { return null; } };
@@ -17,6 +17,8 @@ const write = (name, value) => { try { localStorage.setItem(`${KEY}/${name}`, JS
 const saved = read('settings') || {};
 if (!saved.setup?.speed) delete saved.auto;              // the pedal became the usual way to drive when speeds arrived
 export const settings = { ...DEFAULTS, ...saved, setup: { ...DEFAULTS.setup, ...saved.setup } };
+if (saved.setup && !saved.tuned) settings.setup.level = 'gentle';   // the levels were made easier: start again from the bottom
+settings.tuned = 1;
 export const saveSettings = () => write('settings', settings);
 
 export const cleanName = text => String(text ?? '').replace(/[^\p{L}\p{N} .'!-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12);

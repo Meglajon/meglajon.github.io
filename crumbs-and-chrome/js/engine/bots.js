@@ -10,6 +10,7 @@ export class Driver {
     this.track = track; this.car = car; this.level = level; this.random = random;
     this.plan = speedPlan(track, track.line, car.spec);
     this.pace = level.pace * (0.985 + random() * 0.03);
+    this.touch = 0.98 + random() * 0.04;
     this.drift = random() * 100;
     this.shift = 0; this.stuck = 0; this.reversing = 0; this.itemWait = 1 + random() * 3;
     this.input = { steer: 0, go: 1, brake: 0, use: false };
@@ -57,17 +58,26 @@ export class Driver {
     const off = angleGap(car.heading, Math.atan2(tx - car.x, tz - car.z));
     input.steer = clamp(-off * 3.1, -1, 1);
 
-    let limit = this.plan[wrap(car.near + Math.round(speed * 0.07), track.n)] * this.pace * slow;
+    let limit = this.plan[wrap(car.near + Math.round(speed * 0.07), track.n)] * this.pace * slow * this.courtesy(cars);
     if (Math.abs(off) > 0.9) limit = Math.min(limit, 9);
     const jumpSoon = track.open[wrap(car.near + 9, track.n)] || track.open[car.near] || track.open[wrap(car.near + 4, track.n)];
     if (jumpSoon) limit = Math.max(limit, car.spec.top * 0.97);         // half-hearted jumps end on the floor
-    input.go = car.speed < limit ? 1 : 0;
+    // On the straights easier drivers simply don't put their foot right down.
+    const cruise = jumpSoon ? limit : Math.min(limit, car.spec.top * this.touch * (level.top < 1 ? level.top : 2));
+    input.go = car.speed < cruise ? 1 : 0;
     input.brake = car.speed > limit * 1.12 ? 1 : 0;
 
     this.stuck = Math.abs(car.speed) < 1.6 && !car.air && !car.spin ? this.stuck + dt : 0;
     if (this.stuck > 0.7) { this.stuck = 0; this.reversing = 0.75; this.backSteer = -Math.sign(input.steer || 1); }
     if (car.item) this.useItem(dt, cars, aim); else this.itemWait = 0.6 + this.random() * 3;
     return input;
+  }
+
+  // Nobody enjoys a computer car vanishing into the distance, so leaders wait a little.
+  courtesy(cars) {
+    let person = -Infinity;
+    for (const c of cars) if (c.owner !== 'bot' && !c.out && c.finish === null) person = Math.max(person, c.dist);
+    return person === -Infinity ? 1 : 1 - this.level.wait * clamp((this.car.dist - person - 5) / 45, 0, 1);
   }
 
   useItem(dt, cars, aim) {
@@ -78,6 +88,7 @@ export class Driver {
     else if (car.item === 'jam') input.use = gaps.some(g => g < -2 && g > -14);
     else if (car.item === 'cork') input.use = gaps.some(g => g > 4 && g < 26);
     else input.use = true;
-    if (input.use) this.itemWait = 1;
+    if (input.use && this.random() > this.level.chance) { input.use = false; this.itemWait = 2.5; }
+    else if (input.use) this.itemWait = 1;
   }
 }

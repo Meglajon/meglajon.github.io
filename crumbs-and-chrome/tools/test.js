@@ -11,6 +11,7 @@ import { blendBoard, bestTimes, listFor, recordTime, cleanName, clock, clearBoar
 import { cleanCode, makeCode } from '../js/net/room.js';
 import { cleanSetup, cleanSettings, fairEvent } from '../js/net/clean.js';
 import { packet, unwrap } from '../js/net/relay.js';
+import { engineLoop, ENGINES } from '../js/audio/engine.js';
 
 const bots = n => Array.from({ length: n }, (_, i) => ({ id: i, name: `Bot ${i}`, car: CARS[i % CARS.length].id, colour: 'red', owner: 'bot' }));
 const run = (race, until, limit = 400) => { while (!until(race) && race.time < limit) { race.step(); race.outbox.length = 0; } return race; };
@@ -110,6 +111,25 @@ test('each speed keeps its own best times', () => {
   clearBoard(); const run = { name: 'Amy', car: 'pip', colour: 'red' };
   recordTime('tiles', listFor('steady', 3), { ...run, time: 90 }); recordTime('tiles', listFor('flat', 3), { ...run, time: 60 });
   assert.deepEqual([bestTimes('tiles', listFor('steady', 3))[0].time, bestTimes('tiles', listFor('flat', 3))[0].time, bestTimes('tiles', listFor('quick', 3)).length], [90, 60, 0]);
+});
+
+test('engine loops are level, unclipped and join up without a click', () => {
+  for (const kind of Object.values(ENGINES)) {
+    const loop = engineLoop(24000, 60, kind), power = Math.sqrt(loop.reduce((a, v) => a + v * v, 0) / loop.length);
+    let step = 0; for (let i = 1; i < loop.length; i++) step = Math.max(step, Math.abs(loop[i] - loop[i - 1]));
+    assert.ok(Math.abs(power - 0.24) < 0.01 && loop.every(v => Math.abs(v) < 1)); assert.ok(Math.abs(loop[0] - loop.at(-1)) <= step);
+  }
+});
+
+test('computer cars wait for people, and easier ones are slower', () => {
+  const lap = level => { const race = run(new Race({ track: new Track(trackById('tiles')), entries: bots(1), laps: 2, items: false, level }), r => r.cars[0].laps >= 2); return race.cars[0].bestLap; };
+  assert.ok(lap('gentle') > lap('lively') + 0.7 && lap('lively') > lap('fierce') + 0.7);
+});
+
+test('pushing the slider part way holds a middling speed', () => {
+  const race = new Race({ track: new Track(trackById('sprouts')), entries: [{ ...bots(1)[0], owner: 'me' }], items: false }), car = race.cars[0];
+  const settle = go => { while (race.time < 0) race.step(); car.boost = 0; for (let i = 0; i < 100; i++) race.step({ steer: 0, go, brake: 0 }); return car.speed; };
+  const half = settle(0.4); assert.ok(half > 8 && half < car.spec.top * 0.7, String(half));
 });
 
 test('names, codes and times are tidy', () => {

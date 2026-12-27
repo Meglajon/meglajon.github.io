@@ -16,10 +16,10 @@ export const hobnob = {
     { kind: 'stick', look: 'flour', x: 6, z: -19, rx: 3.6, rz: 2.4 },
   ],
   hazards: [
-    { kind: 'slide', look: 'rollingpin', x: 20, z: -11, x2: 30, z2: -5, w: 3, d: 10, rot: 1.0, every: 6.5 },
-    { kind: 'pulse', look: 'flame', x: 59.5, z: 21, r: 2.9, every: 5, share: 0.42 },
-    { kind: 'pulse', look: 'flame', x: 45, z: 36.8, r: 2.9, every: 5, share: 0.42, offset: 1.4 },
-    { kind: 'pulse', look: 'flame', x: 37.6, z: 24, r: 2.9, every: 5, share: 0.42, offset: 2.8 },
+    { kind: 'slide', look: 'rollingpin', x: 17.6, z: -6.6, x2: 23, z2: -4.6, w: 3, d: 9, rot: 1.25, every: 8 },
+    { kind: 'pulse', look: 'flame', x: 60.6, z: 20, r: 2.2, every: 5, share: 0.34 },
+    { kind: 'pulse', look: 'flame', x: 46, z: 37.8, r: 2.2, every: 5, share: 0.34, offset: 1.4 },
+    { kind: 'pulse', look: 'flame', x: 37.8, z: 22.5, r: 2.2, every: 5, share: 0.34, offset: 2.8 },
   ],
   boosts: [[0.03, 0], [0.30, 1.4], [0.78, 0]],
   pickups: [0.12, 0.34, 0.56, 0.87],
@@ -45,7 +45,7 @@ export const breakfast = {
     { kind: 'stick', look: 'syrup', x: 12, z: 10.5, rx: 3.6, rz: 2.3, rot: -0.5 },
     { kind: 'stick', look: 'syrup', x: -46, z: 9.4, rx: 2.8, rz: 2.2 },
   ],
-  hazards: [{ kind: 'slide', look: 'eggroll', x: -8, z: -42, x2: 2, z2: -33, r: 1.7, every: 4.4 }],
+  hazards: [{ kind: 'slide', look: 'eggroll', x: -8, z: -43.4, x2: 2, z2: -40.6, r: 1.7, every: 5 }],
   boosts: [[0.05, -1.4], [0.53, 1.4], [0.96, 1.2]],
   pickups: [0.1, 0.3, 0.55, 0.78],
   props: [

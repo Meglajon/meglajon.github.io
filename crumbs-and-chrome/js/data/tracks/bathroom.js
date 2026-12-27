@@ -19,8 +19,8 @@ export const thumper = {
     { kind: 'slip', look: 'water', x: -40, z: 0, rx: 4, rz: 2.6 },
   ],
   hazards: [
-    { kind: 'slide', look: 'duck', x: 12, z: -32, x2: 12, z2: -21, r: 2.4, every: 6 },
-    { kind: 'pulse', look: 'drip', x: 56, z: -4, r: 2.6, every: 3.2, share: 0.16 },
+    { kind: 'slide', look: 'duck', x: 12, z: -32.6, x2: 12, z2: -30.4, r: 2.4, every: 6 },
+    { kind: 'pulse', look: 'drip', x: 57.6, z: -4, r: 2.1, every: 3.2, share: 0.16 },
   ],
   boosts: [[0.04, 0], [0.30, 1.3], [0.75, 0]],
   pickups: [0.12, 0.27, 0.5, 0.88],
@@ -45,7 +45,7 @@ export const tiles = {
     { kind: 'stick', look: 'toothpaste', x: -56, z: -27, rx: 3, rz: 4 },
     { kind: 'slip', look: 'talc', x: -48, z: 16, rx: 4, rz: 2.8 },
   ],
-  hazards: [{ kind: 'slide', look: 'looroll', x: 5, z: 30.6, x2: 5, z2: 44.4, w: 4.6, d: 5, every: 5.4 }],
+  hazards: [{ kind: 'slide', look: 'looroll', x: 5, z: 29.6, x2: 5, z2: 33.4, w: 4.6, d: 5, every: 5.4 }],
   boosts: [[0.05, 1.4], [0.36, 0], [0.64, 1.4]],
   pickups: [0.14, 0.33, 0.55, 0.8],
   props: [

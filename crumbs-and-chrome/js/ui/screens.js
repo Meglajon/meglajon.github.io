@@ -227,7 +227,7 @@ export class Screens {
   help() {
     const touch = document.body.classList.contains('touching');
     return el('section.card', this.head('How to play'),
-      el('ul.help', touch ? [el('li', el('b', 'Steer'), ' by sliding your thumb left and right on the pad.'), el('li', settings.auto ? 'Your car goes by itself. Hold ' : 'Hold ', settings.auto ? el('b', 'Brake') : el('b', 'Go'), settings.auto ? ' for tight corners, and keep holding it to reverse.' : ' to drive and Brake to slow down or reverse.'), el('li', 'Tap the ', el('b', 'round button'), ' to use a pick-up.')]
+      el('ul.help', touch ? [el('li', el('b', 'Steer'), ' by sliding your thumb left and right on the pad.'), el('li', settings.auto ? 'Your car goes by itself. Pull the ' : 'Push the ', el('b', 'slider'), settings.auto ? ' back to brake, and keep holding it back to reverse.' : ' up to go. Pull it back to brake, and keep holding it back to reverse.'), el('li', 'Tap the ', el('b', 'round button'), ' to use a pick-up.')]
         : [el('li', el('b', 'Arrow keys or WASD'), ' to drive. ', el('b', 'Space'), ' uses a pick-up.'), el('li', el('b', 'R'), ' puts you back on the road, ', el('b', 'C'), ' changes the view, ', el('b', 'Esc'), ' pauses.'), el('li', 'An Xbox controller works too: triggers to go and brake, X for pick-ups.')],
         el('li', 'Tuck in close behind another car for a little extra speed.'), el('li', 'Drive over the orange arrows for a boost, and always hit jumps at full speed.'), el('li', 'Spills: runny ones are slippery, thick ones are slow.')),
       el('h3', 'Pick-ups'), el('ul.items', Object.entries(ITEMS).map(([id, it]) => { const icon = el('i'); icon.innerHTML = ICONS[id]; return el('li', icon, el('span', el('b', it.name), it.text)); })),
@@ -239,7 +239,7 @@ export class Screens {
     const slide = (label, key) => el('label.slide', el('span', label), el('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(settings[key]), oninput: e => { settings[key] = Number(e.target.value); saveSettings(); this.game.settingsChanged(); } }));
     return el('section.card', this.head('Settings'), slide('Sounds', 'sound'), slide('Music', 'music'),
       this.pick('Camera', [['chase', 'Behind the car'], ['above', 'Classic, from above']], settings.view, view => save({ view })),
-      this.pick('Accelerate', [[false, 'With the Go pedal'], [true, 'By itself']], settings.auto, auto => save({ auto })),
+      this.pick('Accelerate', [[false, 'With the slider'], [true, 'By itself']], settings.auto, auto => save({ auto })),
       this.pick('Steering thumb', [[false, 'Left'], [true, 'Right']], settings.lefty, lefty => save({ lefty })),
       this.pick('Buzz on bumps', [[true, 'On'], [false, 'Off']], settings.buzz, buzz => save({ buzz })),
       this.sure ? el('div.pair', this.button('Yes, clear every time', () => { clearBoard(); this.sure = false; this.draw(); }, 'second'), this.button('Keep them', () => { this.sure = false; this.draw(); })) : this.button('Clear the scoreboard', () => { this.sure = true; this.draw(); }));

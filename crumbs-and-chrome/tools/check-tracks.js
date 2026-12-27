@@ -5,8 +5,8 @@
 import { writeFileSync } from 'node:fs';
 import { TRACKS } from '../js/data/tracks/index.js';
 import { CARS } from '../js/data/cars.js';
-import { Track, zoneWobble, hazardAt } from '../js/engine/track.js';
-import { racingLine } from '../js/engine/line.js';
+import { Track, zoneWobble, hazardAt, hazardShapes } from '../js/engine/track.js';
+import { racingLine, boxDistance } from '../js/engine/line.js';
 import { Race } from '../js/engine/race.js';
 import { STEP } from '../js/config.js';
 import { wrap } from '../js/engine/maths.js';
@@ -35,6 +35,28 @@ for (const def of TRACKS) {
     const p = track.pose(wrap(d, track.length)), zone = track.zones.find(z => Math.hypot(z.x - p.x, z.z - p.z) < Math.max(z.rx, z.rz) + 3);
     const near = zone || track.hazards.find(h => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].some(t => { const q = hazardAt(h, t); return Math.hypot(q.x - p.x, q.z - p.z) < 5; }));
     if (near) { problems.push(`${near.look} on the starting grid`); break; }
+  }
+  // Rolling things must always leave a decent way past, or they spoil the flow. (Trains are
+  // meant to block the road for a moment, so they are left out.)
+  for (const h of track.hazards) {
+    const pulse = h.kind === 'pulse';
+    if (h.kind === 'mover') continue;
+    let tightest = 99;
+    for (let k = 0; k < 48; k++) {
+      const shapes = pulse ? [{ x: h.x, z: h.z, r: h.r - 0.95 }] : hazardShapes(h, (k / 48) * h.every);
+      for (let i = 0; i < track.n; i++) {
+        if (Math.hypot(track.x[i] - shapes[0].x, track.z[i] - shapes[0].z) > 14) continue;
+        let clear = 0, most = 0;
+        for (let lat = -track.w[i] / 2; lat <= track.w[i] / 2; lat += 0.25) {
+          const x = track.x[i] + track.nx[i] * lat, z = track.z[i] + track.nz[i] * lat;
+          clear = shapes.every(s => (s.box ? boxDistance(s, x, z) : Math.hypot(x - s.x, z - s.z) - s.r) > 0.95) ? clear + 0.25 : 0;
+          most = Math.max(most, clear);
+        }
+        tightest = Math.min(tightest, most);
+      }
+      if (pulse) break;
+    }
+    if (tightest < 3.2) problems.push(`${h.look} leaves only ${tightest.toFixed(1)} of clear road`);
   }
   const onRoad = track.colliders.filter(c => {
     const at = track.nearestAnywhere(c.x, c.z), size = c.r || Math.min(c.hw, c.hd);
