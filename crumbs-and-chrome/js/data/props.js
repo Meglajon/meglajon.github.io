@@ -33,9 +33,12 @@ const SIZES = {
   // Cottage
   sofa: { w: 38, d: 15, h: 13 }, armchair: { r: 8.2, h: 12 }, sidetable: { w: 8, d: 7, h: 9 }, tvcabinet: { w: 9, d: 34, h: 20 }, toybox: { w: 12, d: 9, h: 6 }, legobase: { w: 9, d: 7, h: 3 }, woodburner: { w: 9, d: 13, h: 14 },
   logbasket: { r: 3.4, h: 6 }, croc: { w: 4, d: 9.4, h: 3.4 }, boardgame: { w: 7, d: 7, h: 1.6 }, airer: { w: 26, d: 10, h: 22 }, boot: { w: 4, d: 11, h: 9 }, laundry: { r: 6, h: 9 },
+  // Living room
+  leathersofa: { w: 40, d: 17, h: 17 }, greysofa: { w: 40, d: 17, h: 17 }, floralchair: { r: 7.6, h: 18 }, beanbag: { r: 7, h: 9 }, bigtree: { r: 6, h: 28 }, nativity: { w: 25, d: 9, h: 17 }, teaktable: { w: 8, d: 7, h: 11 },
+  snacktable: { w: 10, d: 13, h: 18 }, giftbag: { w: 5, d: 3, h: 9 }, hamper: { w: 9, d: 6.4, h: 5.4 },
 };
 export const FLAT = new Set(['knife', 'fork', 'spoon', 'holly', 'napkin', 'candycane', 'hobtop', 'newspaper', 'teatowel', 'plughole',
-  'bathmat', 'toothbrush', 'paper', 'pencil', 'crayon', 'socks', 'cards', 'rug', 'traintrack', 'crumbs', 'cutter', 'coaster', 'dominoes', 'rolltrail', 'marbles', 'stars', 'persianrug', 'ruler', 'kerbend']);
+  'bathmat', 'toothbrush', 'paper', 'pencil', 'crayon', 'socks', 'cards', 'rug', 'traintrack', 'crumbs', 'cutter', 'coaster', 'dominoes', 'rolltrail', 'marbles', 'stars', 'persianrug', 'ruler', 'kerbend', 'loungerug', 'remote']);
 
 export function footprint(prop) {
   if (FLAT.has(prop.type)) return null;

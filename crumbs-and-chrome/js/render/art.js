@@ -21,6 +21,11 @@ const words = (g, text, x, y, size, colour, font = 'Lilita, "Arial Black", sans-
 
 function plaster(g, w, h, random) { fill(g, w, h, '#efe0c0'); for (let i = 0; i < 500; i++) { g.fillStyle = random() > 0.5 ? 'rgba(255,250,225,.10)' : 'rgba(150,110,60,.05)'; g.beginPath(); g.ellipse(random() * w, random() * h, 20 + random() * 60, 10 + random() * 30, random() * 3, 0, 7); g.fill(); } }
 
+const lilac = (g, w, h) => { fill(g, w, h, '#cfc8d2'); const s = g.createLinearGradient(0, 0, w, 0); s.addColorStop(0, 'rgba(150,140,170,.25)'); s.addColorStop(0.6, 'rgba(255,240,220,0)'); s.addColorStop(1, 'rgba(255,232,196,.5)'); g.fillStyle = s; g.fillRect(0, 0, w, h); };
+// A sprig of leaves, for china, curtains and rugs.
+const sprig = (g, x, y, size, turn, stem, leaves, n = 5) => { g.save(); g.translate(x, y); g.rotate(turn); g.scale(size, size); g.strokeStyle = stem; g.lineWidth = 0.09; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 1); g.quadraticCurveTo(0.25, 0, 0, -1); g.stroke(); for (let i = 0; i < n; i++) for (const s of [-1, 1]) { g.fillStyle = leaves[(i + (s > 0 ? 1 : 0)) % leaves.length]; g.beginPath(); g.ellipse(0.12 + s * 0.3, 0.75 - i * (1.7 / n), 0.28, 0.12, s * -0.6, 0, 7); g.fill(); } g.restore(); };
+const rose = (g, x, y, r, a, b) => { for (let i = 0; i < 5; i++) { g.fillStyle = a; g.beginPath(); g.arc(x + Math.cos(i * 1.257) * r * 0.5, y + Math.sin(i * 1.257) * r * 0.5, r * 0.52, 0, 7); g.fill(); } g.fillStyle = b; g.beginPath(); g.arc(x, y, r * 0.38, 0, 7); g.fill(); };
+
 export const PICTURES = {
   // Wrapped round pots and cups. The picture's width goes right round, its height from bottom to top.
   willow: () => drawn('willow', 1024, 256, (g, w, h, random) => { china(g, w, h); for (let i = 0; i < 5; i++) landscape(g, (i + 0.5) * (w / 5), h * 0.54, 1.35, random); g.fillStyle = BLUE; for (const [y, t] of [[14, 9], [28, 3], [h - 26, 9], [h - 34, 3]]) g.fillRect(0, y, w, t); }),
@@ -79,6 +84,39 @@ export const PICTURES = {
   washing: () => drawn('washing', 1024, 256, (g, w, h) => { fill(g, w, h, '#ffffff'); for (let i = 0; i < 2; i++) { const x = w * (0.25 + i * 0.5); words(g, 'SUDSY', x, 96, 88, '#ffffff'); g.fillStyle = '#1b7fb8'; g.beginPath(); g.ellipse(x, 128, 210, 96, 0, 0, 7); g.fill(); words(g, 'SUDSY', x, 112, 86, '#ffffff'); words(g, 'lots of bubbles', x, 172, 30, '#d9f2ff', 'Nunito, sans-serif', 800); } }),
   flour: () => drawn('flourbag', 512, 640, (g, w, h, random) => { fill(g, w, h, '#ece2cd'); for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(120,90,50,${random() * 0.09})`; g.fillRect(random() * w, random() * h, 5, 1); } g.fillStyle = '#28567f'; g.fillRect(0, 190, w, 260); words(g, 'PLAIN', w / 2, 264, 92, '#f6eedb'); words(g, 'FLOUR', w / 2, 364, 92, '#f6eedb'); words(g, '1.5 kg', w / 2, 520, 48, '#28567f'); g.strokeStyle = '#c99a3a'; g.lineWidth = 8; g.beginPath(); g.arc(w / 2, 100, 52, 0, 7); g.stroke(); }),
   milk: () => drawn('milklabel', 1024, 256, (g, w, h) => { fill(g, w, h, '#2a62ad'); for (let i = 0; i < 2; i++) { const x = w * (0.25 + i * 0.5); words(g, 'MILK', x, 104, 124, '#ffffff'); words(g, 'fresh this morning', x, 196, 34, '#cfe4ff', 'Nunito, sans-serif', 800); } }),
+  // A rug of diamonds and flowers with a border of coloured blocks.
+  loungerug: () => drawn('loungerug', 1536, 1060, (g, w, h, random) => {
+    const rust = '#a4553c', gold = '#b8904e', green = '#4f6a58', blue = '#5a7080', cream = '#d9caa4', ink = '#22332f', pink = '#cf9a88'; fill(g, w, h, blue);
+    const blocks = [rust, gold, green, rust, gold, blue], border = 190;
+    const strip = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x, y, a, b); g.save(); g.beginPath(); g.rect(x, y, a, b); g.clip(); for (let i = 0; i < 5; i++) rose(g, x + 24 + random() * (a - 48), y + 24 + random() * (b - 48), 19, [pink, cream][i % 2], rust); sprig(g, x + a / 2, y + b / 2, Math.min(a, b) * 0.36, random() * 3, ink, [ink, cream, green]); g.restore(); };
+    for (let i = 0; i < 12; i++) for (const y of [34, h - border + 10]) strip((i * w) / 12, y, w / 12 + 1, border - 44, blocks[(i * 5 + (y > 99 ? 2 : 0)) % 6]);
+    for (let i = 0; i < 6; i++) for (const x of [34, w - border + 10]) strip(x, border - 10 + (i * (h - border * 2 + 20)) / 6, border - 44, (h - border * 2 + 20) / 6 + 1, blocks[(i * 5 + (x > 99 ? 3 : 1)) % 6]);
+    const line = (inset, t, c, dash = []) => { g.strokeStyle = c; g.lineWidth = t; g.setLineDash(dash); g.strokeRect(inset, inset, w - inset * 2, h - inset * 2); g.setLineDash([]); };
+    line(13, 26, '#3c5650'); line(30, 7, gold, [12, 9]); line(border + 16, 44, cream); line(border + 16, 30, '#7c8c86'); line(border + 16, 12, rust, [20, 22]); line(border + 40, 5, ink);
+    g.save(); g.beginPath(); g.rect(border + 42, border + 42, w - (border + 42) * 2, h - (border + 42) * 2); g.clip();
+    const diamond = (x, y, rx, ry, c, edge) => { g.beginPath(); g.moveTo(x - rx, y); g.lineTo(x, y - ry); g.lineTo(x + rx, y); g.lineTo(x, y + ry); g.closePath(); g.fillStyle = c; g.fill(); g.strokeStyle = edge; g.lineWidth = 9; g.setLineDash([10, 6]); g.stroke(); g.setLineDash([]); };
+    const inner = w - (border + 42) * 2, step = inner / 6, x0 = border + 42, my = h / 2;
+    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const x = x0 + i * step, y = my + s * 206; diamond(x, y, step / 2, 103, [rust, green, '#b5673f', green][i % 4], cream); sprig(g, x, y, 52, i + s, cream, [pink, cream]); rose(g, x, y, 21, cream, rust); const y2 = my + s * 103; if (i < 6) { diamond(x + step / 2, y2, step / 2, 103, ['#8c94a4', '#7a8a86'][i % 2], cream); sprig(g, x + step / 2, y2, 46, i * 2, ink, [green, cream]); rose(g, x + step / 2, y2, 18, pink, gold); } }
+    for (let i = 0; i < 3; i++) { const x = x0 + step * (1 + i * 2); diamond(x, my, step * 0.98, 200, cream, rust); sprig(g, x, my, 128, i * 0.7 - 0.6, ink, [ink, '#5f7a5a', '#8a5a3c'], 7); for (let j = 0; j < 5; j++) rose(g, x + Math.cos(j * 1.3 + i) * 58, my + Math.sin(j * 1.3 + i) * 62, 22, j % 2 ? pink : rust, gold); }
+    g.restore(); for (let y = 0; y < h; y += 3) { g.fillStyle = `rgba(20,14,8,${0.04 + random() * 0.12})`; g.fillRect(0, y, w, 1); }
+  }),
+  floral: () => drawn('floral', 512, 512, (g, w, h, random) => { fill(g, w, h, '#e6d8be'); for (let i = 0; i < 46; i++) { const x = random() * w, y = random() * h; sprig(g, x, y, 34 + random() * 24, random() * 6.3, '#7a6a4a', [['#8a5560', '#a87a80'], ['#7d7a50', '#a39a68'], ['#9a6a4a', '#c09a78']][i % 3], 6); if (i % 3 === 0) rose(g, x + 20, y, 17, '#b0808a', '#7a3f4c'); } }),
+  twig: () => drawn('twig', 512, 512, (g, w, h, random) => { fill(g, w, h, '#d8cebd'); for (let i = 0; i < 15; i++) { let x = random() * w, y = h + 20 - random() * 120, a = -1.9 + random() * 0.8; g.strokeStyle = '#8f8377'; g.lineCap = 'round'; for (let j = 0; j < 15; j++) { g.lineWidth = 4.4 - j * 0.24; g.beginPath(); g.moveTo(x, y); x += Math.cos(a) * 26; y += Math.sin(a) * 26; g.lineTo(x, y); g.stroke(); a += (random() - 0.5) * 0.3; if (j > 3) { g.fillStyle = j % 2 ? '#f3eee4' : '#b9ada0'; g.beginPath(); g.ellipse(x + (j % 2 ? 9 : -9), y - 4, 9, 5, a, 0, 7); g.fill(); } } } }),
+  stripes: () => drawn('stripes', 128, 128, (g, w, h) => { fill(g, w, h, '#efe5d2'); g.fillStyle = '#b9a896'; g.fillRect(0, 0, w, 30); g.fillRect(0, 64, w, 30); for (let y = 0; y < h; y += 2) { g.fillStyle = 'rgba(60,40,20,.07)'; g.fillRect(0, y, w, 1); } }),
+  leather: () => pixels('leather', 256, 256, (() => { const n = layers(6, 6, 8, 3), f = noise(70, 70, 4), g = noise(120, 120, 11); return (u, v) => { const k = 255 * (0.74 + n(u, v) * 0.22 + f(u, v) * 0.06 - (g(u, v) < 0.2 ? 0.08 : 0)); return [k, k, k]; }; })()),
+  lilac: () => drawn('lilacwall', 512, 256, g => lilac(g, 512, 256)),
+  // The far wall: a big oak mirror over the Christmas table.
+  mirror: () => drawn('mirrorwall', 2048, 768, (g, w, h) => {
+    lilac(g, w, h); const x = 930, y = 40, a = 560, b = 270; g.fillStyle = 'rgba(60,40,60,.28)'; g.fillRect(x - 24, y + 14, a + 60, b + 44); g.fillStyle = '#c08a48'; g.fillRect(x - 30, y - 30, a + 60, b + 60); g.fillStyle = '#a8743a'; g.fillRect(x - 30, y + b + 18, a + 60, 12);
+    const s = g.createLinearGradient(x, y, x + a, y + b); s.addColorStop(0, '#8f8894'); s.addColorStop(0.6, '#b9b0b4'); s.addColorStop(1, '#ded2c6'); g.fillStyle = s; g.fillRect(x, y, a, b); g.fillStyle = '#4a2a20'; g.fillRect(x + 190, y + 30, 120, b - 30); g.fillStyle = '#6a5648'; g.fillRect(x + 10, y + 190, 150, 80); g.fillStyle = '#3a3438'; g.fillRect(x + 380, y + 60, 60, b - 60); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.moveTo(x + 60, y); g.lineTo(x + 170, y); g.lineTo(x + 40, y + b); g.lineTo(x, y + b); g.lineTo(x, y + 130); g.fill();
+    g.strokeStyle = '#b8b4ae'; g.lineWidth = 9; g.beginPath(); g.moveTo(1830, 420); g.lineTo(1860, 210); g.lineTo(1760, 120); g.stroke();
+  }),
+  // The left wall: green curtains and white vertical blinds.
+  blinds: () => drawn('blindswall', 1536, 768, (g, w, h) => {
+    lilac(g, w, h); const x = 520, wide = 560; g.fillStyle = '#4a5262'; g.fillRect(x, 60, wide, 480); for (let i = 0; i < 20; i++) { const s = g.createLinearGradient(x + i * 28, 0, x + i * 28 + 27, 0); s.addColorStop(0, '#c9c6c2'); s.addColorStop(0.5, '#f1eee8'); s.addColorStop(1, '#a9a6a4'); g.fillStyle = s; g.fillRect(x + i * 28, 60, 25, 480); }
+    for (const cx of [x - 150, x + wide - 20]) for (let i = 0; i < 7; i++) { const s = g.createLinearGradient(cx + i * 25, 0, cx + i * 25 + 25, 0); s.addColorStop(0, '#24403a'); s.addColorStop(0.5, '#4f7a6a'); s.addColorStop(1, '#24403a'); g.fillStyle = s; g.fillRect(cx + i * 25, 30, 26, 640); }
+    g.fillStyle = '#ece8e2'; g.fillRect(x - 170, 24, wide + 340, 26);
+  }),
   // A red rug with a star in the middle and borders of little flowers.
   persian: () => drawn('persian', 1536, 928, (g, w, h, random) => {
     const deep = '#4a0f1c', red = '#7a1a2a', cream = '#d9c49c', navy = '#1c2038', rust = '#a8422e'; fill(g, w, h, deep);
@@ -118,10 +156,11 @@ export const PICTURES = {
   cloth: () => pixels('cloth', 256, 256, (() => { const w1 = noise(128, 8, 3), w2 = noise(8, 128, 5), n = layers(5, 5, 4); return (u, v) => { const k = 255 * (0.74 + w1(u, v) * 0.1 + w2(u, v) * 0.1 + n(u, v) * 0.08); return [k, k, k]; }; })()),
 };
 
-const WEARS = { windows: 'wall', plaster: 'wall', stone: 'wall', persian: 'cloth', beachball: 'china', bauble: 'china', flag: 'china', willow: 'china', bands: 'china', tin: 'china', egg: 'china', milk: 'china', washing: 'china', gingham: 'cloth', knit: 'cloth', terry: 'cloth', cloth: 'cloth', roast: 'glazed', pudding: 'glazed', toast: 'crumb', crust: 'crumb', crumpet: 'crumb', sugar: 'sugar', hoop: 'crumb', gingerbread: 'crumb', board: 'satin', recipes: 'satin', atlas: 'satin', maths: 'satin', cereal: 'satin' };
+const WEARS = { mirror: 'wall', blinds: 'wall', lilac: 'wall', loungerug: 'cloth', floral: 'cloth', twig: 'cloth', stripes: 'cloth', leather: 'leather', windows: 'wall', plaster: 'wall', stone: 'wall', persian: 'cloth', beachball: 'china', bauble: 'china', flag: 'china', willow: 'china', bands: 'china', tin: 'china', egg: 'china', milk: 'china', washing: 'china', gingham: 'cloth', knit: 'cloth', terry: 'cloth', cloth: 'cloth', roast: 'glazed', pudding: 'glazed', toast: 'crumb', crust: 'crumb', crumpet: 'crumb', sugar: 'sugar', hoop: 'crumb', gingerbread: 'crumb', board: 'satin', recipes: 'satin', atlas: 'satin', maths: 'satin', cereal: 'satin' };
 const KINDS = {
   china:  [{ roughness: 0.16, envMapIntensity: 1.0 }, { grain: 0.04, bump: 0.001, rough: 0.08, foot: 0.4 }],
   cloth:  [{ roughness: 0.95, envMapIntensity: 0.25 }, { grain: 0.14, bump: 0.03, rough: 0.05, foot: 0.3, scale: 1.6 }],
+  leather: [{ roughness: 0.4, envMapIntensity: 0.9 }, { grain: 0.1, bump: 0.012, rough: 0.16, foot: 0.4, scale: 1.2 }],
   glazed: [{ roughness: 0.34, envMapIntensity: 1.0 }, { grain: 0.12, bump: 0.02, rough: 0.22, foot: 0.4 }],
   crumb:  [{ roughness: 0.9, envMapIntensity: 0.35 }, { grain: 0.22, bump: 0.05, rough: 0.1, foot: 0.42, scale: 1.8 }],
   sugar:  [{ roughness: 0.62, envMapIntensity: 0.9 }, { grain: 0.1, bump: 0.05, rough: 0.5, foot: 0.34, scale: 3.2 }],

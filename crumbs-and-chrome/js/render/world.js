@@ -9,11 +9,13 @@ import { kitchen } from './props/kitchen.js';
 import { bathroom, duck, looRoll } from './props/bathroom.js';
 import { bedroom, trainEngine, trainTruck } from './props/bedroom.js';
 import { cottage, cone } from './props/cottage.js';
+import { lounge } from './props/lounge.js';
 import { backdrop } from './backdrop.js';
+import { drawn } from './paint.js';
 import { hazardAt, pointOnLoop, zoneWobble } from '../engine/track.js';
 import { seeded, wrap, insidePolygon, TAU } from '../engine/maths.js';
 
-const MODELS = { ...christmas, ...kitchen, ...bathroom, ...bedroom, ...cottage };
+const MODELS = { ...christmas, ...kitchen, ...bathroom, ...bedroom, ...cottage, ...lounge };
 const FLOOR_Y = -40;
 
 // What lines each road. Models are centred so they can tumble. close and apart are the gaps
@@ -27,6 +29,7 @@ const MARKERS = {
   bubble: { kinds: 2, size: 0.5, close: 1.1, apart: 3.6, build(k, i) { k.ball(0.5 + i * 0.08, 0x8fd4ec, { f: 'glass', n: 11, m: 8 }); k.ring(0.47 + i * 0.08, 0.035, 0xbfeaf8, { f: 'gloss', m: 5, n: 18, rx: 1.1 }); k.ball(0.08, 0xffffff, { x: 0.2, y: 0.32, z: 0.24, f: 'glow', n: 6, m: 5 }); k.ball(0.28, 0xffffff, { x: 0.5, y: -0.25, z: 0.2, f: 'glass', n: 10, m: 8 }); } },
   cotton: { kinds: 2, size: 0.24, close: 2.5, apart: 5, askew: 0.12, build(k, i) { k.add(new THREE.CylinderGeometry(0.09, 0.09, 1.5, 8).rotateX(Math.PI / 2), [0x7fd0f0, 0xef7f98][i], { f: 'gloss' }); for (const z of [-0.85, 0.85]) k.ball(0.23, 0xffffff, { z, sz: 1.5, n: 10, m: 8 }); } },
   pin:    { kinds: 3, size: 0.4, close: 1.3, apart: 3.8, build(k, i) { const c = [0xe23d3d, 0x2f7fd0, 0xf2c132][i]; k.spin([[0, -0.4], [0.46, -0.4], [0.46, -0.3], [0.22, -0.16], [0.2, 0.12], [0.36, 0.3], [0.33, 0.4], [0, 0.42]], c, { f: 'gloss', n: 18 }); } },
+  bulb:   { kinds: 3, size: 0.24, close: 1.9, apart: 3.6, askew: 0.6, build(k, i) { k.pill(0.19, 0.42, [0x4a9cff, 0xbfe0ff, 0x4a9cff][i], { z: 0.3, rx: Math.PI / 2, f: 'glow' }); k.add(new THREE.CylinderGeometry(0.22, 0.24, 0.5, 9).rotateX(Math.PI / 2), 0x1f5a3a, { z: -0.32, f: 'gloss' }); k.add(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 5).rotateX(Math.PI / 2), 0x1f5a3a, { z: -1 }); } },
   cone:   { kinds: 1, size: 0.65, close: 7, apart: 9, out: 1.6, build(k) { k.at(0, -0.65, 0, 0, 1, () => cone(k, 1.5)); } },
   brick:  { kinds: 4, size: 0.32, close: 1.5, apart: 4.4, askew: 0.1, build(k, i) { k.box(0.7, 0.5, 1.3, PAINTS[i], { y: -0.32, r: 0.05, f: 'gloss' }); for (const z of [-0.32, 0.32]) for (const x of [-0.17, 0.17]) k.cyl(0.12, 0.12, 0.13, PAINTS[i], { x, y: 0.17, z, f: 'gloss', n: 10 }); } },
 };
@@ -68,7 +71,7 @@ export class World {
     for (const hole of track.holes) this.addHole(hole);
     if (look.room === 'tub') this.addBathSides();
     if (look.room === 'bathroom' || look.room === 'bedroomfloor') this.addWalls();
-    if (look.room === 'fireside' || look.room === 'boards') this.addCottage();
+    if (['fireside', 'boards', 'lounge'].includes(look.room)) this.addCottage();
     if (track.def.kerbs) this.addKerbs();
   }
 
@@ -120,18 +123,25 @@ export class World {
     this.mesh(g, this.material({ color: 0xf4f8f9, roughness: 0.2, envMapIntensity: 0.9 }));
   }
 
-  // The cottage walls: windows at the far end, a stone chimney breast with the stove set into it.
+  // Plastered walls. By the fireside there are windows at the far end and a stone chimney breast
+  // with the stove set into it; in the lounge a mirror, vertical blinds and a glow from the tree.
   addCottage() {
-    const [[x0, z0], , [x1, z1]] = this.track.def.walls[0], w = x1 - x0, d = z1 - z0, fire = this.look.room === 'fireside', high = 46, k = new Kit();
+    const [[x0, z0], , [x1, z1]] = this.track.def.walls[0], w = x1 - x0, d = z1 - z0, fire = this.look.room === 'fireside', lilac = this.look.room === 'lounge', high = 46, k = new Kit();
     const wall = (name, wide, x, z, turn, tint = 0xffffff) => k.pic(name, new THREE.PlaneGeometry(wide, high), { x, y: high / 2, z, ry: turn, tint });
-    wall(fire ? 'windows' : 'plaster', w, 0, z0 - 0.4, 0); wall('plaster', w, 0, z1 + 0.4, Math.PI, 0xf2e6d2); wall('plaster', d, x0 - 0.4, 0, Math.PI / 2, 0xf2e6d2);
+    const plain = lilac ? 'lilac' : 'plaster', shade = lilac ? 0xf2f0f6 : 0xf2e6d2;
+    wall(fire ? 'windows' : lilac ? 'mirror' : plain, w, 0, z0 - 0.4, 0); wall(plain, w, 0, z1 + 0.4, Math.PI, shade); wall(lilac ? 'blinds' : plain, d, x0 - 0.4, 0, Math.PI / 2, shade);
+    if (lilac) for (const tree of this.track.def.props.filter(p => p.type === 'bigtree')) {         // blue light from the tree on the wall and the carpet
+      const glow = this.material({ map: halo(), color: 0x3f7dff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }, THREE.MeshBasicMaterial);
+      this.mesh(new THREE.PlaneGeometry(46, 46), glow, { receive: false, order: 1 }).position.set(tree.x + 1, 15, z0 + 0.1);
+      const floor = this.mesh(new THREE.PlaneGeometry(58, 46).rotateX(-Math.PI / 2), glow, { receive: false, order: 1 }); floor.position.set(tree.x, 0.03, tree.z + 6);
+    }
     if (fire) {
       const open = [-22, 8], tall = 25, X = x1 + 0.4, stone = (za, zb, ya, yb) => { const g = new THREE.PlaneGeometry(zb - za, yb - ya), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, ((uv.getX(i) * (zb - za) - zb) / 94), (ya + uv.getY(i) * (yb - ya)) / 46); k.pic('stone', g, { x: X, y: (ya + yb) / 2, z: (za + zb) / 2, ry: -Math.PI / 2 }); };
       stone(z0, open[0], 0, high); stone(open[1], z1, 0, high); stone(open[0], open[1], tall, high);
       const deep = 16, mid = (open[0] + open[1]) / 2, wide = open[1] - open[0]; k.pic('plaster', new THREE.PlaneGeometry(wide, tall), { x: X + deep, y: tall / 2, z: mid, ry: -Math.PI / 2, tint: 0xe8d9b8 }); for (const [z, turn] of [[open[0], 0], [open[1], Math.PI]]) k.pic('plaster', new THREE.PlaneGeometry(deep, tall), { x: X + deep / 2, y: tall / 2, z, ry: turn, tint: 0xd8c6a2 }); k.box(deep, 0.6, wide, 0x44484e, { x: X + deep / 2, z: mid, r: 0.05 });
       const beam = []; for (let i = 0; i <= 10; i++) beam.push([open[0] - 5 + i * 4, 24.2 - (i > 5 ? (i - 5) * 0.34 : 0)]); k.pic('board', new THREE.BoxGeometry(3, 5, wide + 12, 1, 1, 6), { x: X - 0.7, y: 27, z: mid, tint: 0xffdca0 });
       for (const [z, h] of [[-19, 0], [-13.5, 0.8]]) { k.pic('knit', new THREE.CylinderGeometry(1.3, 1.2, 6, 14), { x: X - 2.9, y: 21.6 - h, z, sx: 0.5, tint: 0xb3202c }); k.pic('knit', new THREE.CapsuleGeometry(1.2, 2.4, 5, 12).rotateX(Math.PI / 2), { x: X - 2.9, y: 18.4 - h, z: z + 1.2, sx: 0.55, tint: 0xb3202c }); k.pic('terry', new THREE.CylinderGeometry(1.5, 1.5, 1.6, 14), { x: X - 2.9, y: 24.4 - h, z, sx: 0.55 }); }
-    } else { wall('plaster', d, x1 + 0.4, 0, -Math.PI / 2, 0xf2e6d2); }
+    } else { wall(plain, d, x1 + 0.4, 0, -Math.PI / 2, shade); }
     for (const [x, z, wide, turn] of [[0, z0, w, 0], [0, z1, w, Math.PI], [x0, 0, d, Math.PI / 2], ...(fire ? [] : [[x1, 0, d, -Math.PI / 2]])]) k.at(x, 0, z, turn, 1, () => { k.add(new THREE.PlaneGeometry(wide, 4.4), 0xf1ead9, { y: 2.2, z: 0.02, f: 'gloss' }); k.add(new THREE.PlaneGeometry(wide, 0.7).rotateX(-0.9), 0xf8f2e4, { y: 4.6, z: -0.16, f: 'gloss' }); });
     if (fire) k.at(x0, 0, -26, Math.PI / 2, 1, () => { for (let i = 0; i < 16; i++) k.box(0.9, 11, 0.5, 0xf2eee2, { x: -8 + i * 1.06, y: 5, z: -0.2, r: 0.12, f: 'gloss' }); });
     this.group.add(k.build(this.materials));
@@ -508,4 +518,5 @@ function evenly(loop, step) {
   return out;
 }
 
+const halo = () => drawn('halo', 128, 128, (g, w, h) => { const s = g.createRadialGradient(64, 64, 0, 64, 64, 64); s.addColorStop(0, 'rgba(255,255,255,1)'); s.addColorStop(0.4, 'rgba(255,255,255,.42)'); s.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s; g.fillRect(0, 0, w, h); });
 function scaled(texture, times) { texture.repeat.set(times, times); return texture; }

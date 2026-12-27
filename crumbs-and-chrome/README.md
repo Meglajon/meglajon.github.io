@@ -1,7 +1,7 @@
 # Crumbs & Chrome
 
-Tiny cars, enormous dinners. A tabletop racing game for phones and laptops: ten tracks across the
-Christmas dinner table, the kitchen, the bathroom, the bedroom and a cottage at Christmas.
+Tiny cars, enormous dinners. A tabletop racing game for phones and laptops: eleven tracks across the
+Christmas dinner table, the kitchen, the bathroom, the bedroom, a cottage and a living room at Christmas.
 
 **Play:** https://meglajon.github.io/crumbs-and-chrome/
 

@@ -43,6 +43,7 @@ export const SURFACE = {
     return (u, v) => { const x = u * 4, y = v * 4, i = x | 0, j = y | 0, e = Math.min(x - i, y - j, 1 - x + i, 1 - y + j); if (e < 0.016) { const k = 0.8 + s(u, v) * 0.24; return [176 * k, 176 * k, 168 * k]; } const t = tone[j * 4 + i], c = (i + j) % 2 ? blend(rgb(0x1f7f86), rgb(0x2f9ba0), mottle(u, v) * 0.8 + t * 0.4) : blend(rgb(0xf4f3ec), rgb(0xe4e6de), n(u, v) + t * 0.3); const k = 0.86 + 0.14 * ramp(0.016, 0.05, e); return c.map(p => p * k); };
   })(), { repeat: 42 }) },
   desk: { dull: 0.52, wear: { grain: 0.1, bump: 0.003, rough: 0.3 }, map: () => pixels('desk', 1024, 1024, wood({ light: 0x8c5836, mid: 0x6a3c20, dark: 0x3a1c0c, boards: 3, seed: 12 }), { repeat: 50 }) },
+  lounge: { dull: 1, wear: { grain: 0.26, bump: 0.08, scale: 1.7 }, map: () => pixels('lounge', 512, 512, (() => { const f = noise(180, 180, 5), g = noise(96, 96, 9), n = layers(5, 5, 12), fleck = noise(140, 140, 17); return (u, v) => { const c = fleck(u, v) > 0.86 ? rgb(0x4f7a6a) : blend(rgb(0x2a4d44), rgb(0x446e62), clamp01(f(u, v) * 0.7 + n(u, v) * 0.5 - 0.1)); return c.map(x => x * (0.74 + g(u, v) * 0.42)); }; })(), { repeat: 24 }) },
   bedtime: { dull: 1, wear: { grain: 0.3, bump: 0.09, scale: 1.7 }, map: () => pixels('bedtime', 512, 512, (() => { const f = noise(170, 170, 2), g = noise(90, 90, 4), n = layers(5, 5, 6); return (u, v) => { const c = blend(rgb(0x3f5488), rgb(0x5c74ad), clamp01(f(u, v) * 0.7 + n(u, v) * 0.5 - 0.1)); return c.map(x => x * (0.72 + g(u, v) * 0.45)); }; })(), { repeat: 24 }) },
 };
 
@@ -90,6 +91,7 @@ export const ROAD = {
     for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(120,95,60,${random() * 0.08})`; g.fillRect(random() * w, random() * h, 4, 2); }
   }) },
   fireside: { dull: 0.85, see: true, wear: { grain: 0.05, bump: 0 }, map: () => dusty('road-fireside', { lines: [[0.04, 0.05, 0xfaf3e2]], inside: [0xf0dcb8, 0.1], dust: 0.7 }) },                              // chalk again, over the rug and all
+  lounge: { dull: 0.75, see: true, wear: { grain: 0.05, bump: 0 }, map: () => dusty('road-lounge', { lines: [[0.04, 0.055, 0xf2f8ff]], inside: [0xe6f0fa, 0.11], dust: 1.2 }) },                                       // spray snow
   boards: { dull: 0.7, see: true, wear: { grain: 0.04, bump: 0 }, map: () => dusty('road-boards', { lines: [[0.03, 0.028, 0xfff6e4]], inside: [0xffe9c4, 0.06], dust: 0.5 }) },
   bedtime: { dull: 0.92, wear: { grain: 0.14, bump: 0.03, scale: 1.6 }, map: () => paint('road-bedtime', W, H, (g, w, h) => {        // a printed play mat
     fill(g, w, h, '#4d5260'); for (const s of [0, 1]) { g.fillStyle = '#d9d4c6'; g.fillRect(s ? w - 26 : 0, 0, 26, h); g.fillStyle = '#e8b93a'; g.fillRect(s ? w - 48 : 36, 0, 12, h); } g.fillStyle = '#efece2'; for (let y = 0; y < h; y += 256) g.fillRect(w / 2 - 9, y + 52, 18, 150); weave(g, w, h, 0.2, 3);
@@ -107,6 +109,7 @@ export const DECK = {
   tiles: { side: 0xffffff, map: () => ROAD.tiles.map() },
   desk: { side: 0xb98f3e, map: () => rulerMap('deck-desk') },
   fireside: { side: 0x3b3d42, map: () => pixels('deck-fireside', 512, 512, (() => { const n = layers(5, 5, 6, 4), f = noise(90, 90, 3); return (u, v) => { const row = Math.floor(v * 2), x = (u * 1.5 + row * 0.5) % 1, y = (v * 2) % 1, e = Math.min(x / 1.5, y / 2, (1 - x) / 1.5, (1 - y) / 2); const c = blend(rgb(0x62666c), rgb(0x3f4349), n(u, v) + (f(u, v) - 0.5) * 0.3); return e < 0.012 ? [36, 34, 32] : c; }; })()) },              // slate
+  lounge: { side: 0xb3172a, map: () => paint('deck-lounge', 512, 512, (g, w, h) => { fill(g, w, h, '#c21f33'); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) star(g, i * 128 + (j % 2 ? 96 : 32), j * 128 + 64, (i + j) % 2 ? 34 : 20, 'rgba(255,248,236,.92)', 5); g.fillStyle = '#e8c56a'; g.fillRect(0, 0, 20, h); g.fillRect(w - 20, 0, 20, h); }) },      // Christmas paper
   boards: { side: 0xb98f3e, map: () => rulerMap('deck-boards') },
   bedtime: { side: 0xa9332c, map: () => paint('deck-bedtime', 512, 512, (g, w, h, random) => { fill(g, w, h, '#24262c'); for (let i = 0; i < 26000; i++) { g.fillStyle = random() > 0.5 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.25)'; g.fillRect(random() * w, random() * h, 2, 2); } g.fillStyle = '#e8a92c'; for (const y of [0, 256]) { g.beginPath(); g.moveTo(256, y + 30); g.lineTo(376, y + 140); g.lineTo(376, y + 206); g.lineTo(256, y + 100); g.lineTo(136, y + 206); g.lineTo(136, y + 140); g.fill(); } }) },     // skateboard grip
 };

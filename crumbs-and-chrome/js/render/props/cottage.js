@@ -1,15 +1,9 @@
 // The cottage: soft sofas, a wood burner, a box of bricks and things left on the floor.
-import { bark } from './shared.js';
+import { bark, cushion } from './shared.js';
 
 const LINEN = 0xe6dcc6, RED = 0xb3202c, IRON = 0x222327, PINE = 0xc68a4a, WHITE = 0xf4f1ea, CLOTHES = [0xd23a4b, 0x3f5f9f, 0xe8dcc8, 0x2f7f6c, 0xe0a0b4, 0x55606e];
 const BRICKS = [0xd9302a, 0xf2c132, 0x2f6fc0, 0x3fa34d, 0xf4f1ea];
 
-// A cushion: a puffy box covered in cloth.
-const cushion = (k, w, h, d, tint, o = {}) => {
-  const g = new k.T.SphereGeometry(1, 28, 18), p = g.attributes.position, puff = v => Math.sign(v) * Math.abs(v) ** 0.36;
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, (puff(p.getX(i)) * w) / 2, (puff(p.getY(i)) * h) / 2, (puff(p.getZ(i)) * d) / 2);
-  g.computeVertexNormals(); k.pic('cloth', g, { ...o, y: (o.y || 0) + h / 2, tint });
-};
 const brick = (k, colour, o = {}) => { k.box(1.6, 0.8, 0.8, colour, { ...o, r: 0.05, f: 'gloss' }); };
 
 export const cottage = {
@@ -22,9 +16,11 @@ export const cottage = {
     k.pic('cloth', shell, { tint: RED }); for (const s of [-1, 1]) cushion(k, 2.4, 10.4, 3.4, RED, { x: 5.1 * s, y: 0.5, z: 4.4 }); cushion(k, 11, 6, 11.4, RED, { y: 0.5, z: 0.6 }); cushion(k, 10, 2.6, 10, 0xc42a36, { y: 5.6, z: 1.2 });
   },
   sidetable(k) { k.box(8, 0.6, 7, PINE, { y: 8.2, r: 0.12, f: 'gloss' }); for (const x of [-3.4, 3.4]) for (const z of [-2.9, 2.9]) k.box(0.7, 8.2, 0.7, WHITE, { x, z, r: 0.08, f: 'gloss' }); for (let i = 0; i < 5; i++) for (const s of [-1, 1]) k.box(0.22, 6.4, 0.6, WHITE, { x: 3.4 * s, y: 1.4, z: -2 + i, r: 0.05 }); k.box(7.4, 0.4, 6.4, WHITE, { y: 1.2, r: 0.06 }); k.box(6.4, 1.1, 5, 0x20242c, { y: 1.6, r: 0.06 }); k.box(3.4, 1.5, 2.2, 0xe86f8c, { x: 1.4, y: 8.8, z: -0.6, r: 0.5, f: 'gloss' }); k.box(3, 0.3, 4, 0xf2e27a, { x: -2, y: 8.8, z: 0.8, ry: 0.3, r: 0.04 }); },
-  tvcabinet(k) {
+  // hue 1 has no lamp or box beside the set.
+  tvcabinet(k, p) {
     k.pic('board', new k.T.BoxGeometry(9, 6, 34), { y: 3 }); for (const z of [-11, 0, 11]) { k.box(0.3, 4.4, 10, 0xb5783c, { x: 4.5, y: 0.8, z, r: 0.08, f: 'gloss' }); k.ball(0.45, 0x5b3a1e, { x: 4.9, y: 3.2, z }); }
     k.box(1.2, 12, 21, 0x121317, { x: -0.6, y: 7.2, z: 2, r: 0.2, f: 'gloss' }); k.box(0.1, 10.6, 19.6, 0x0a0d14, { x: 0.05, y: 7.9, z: 2, r: 0.02, f: 'gloss' }); k.box(3, 0.4, 8, IRON, { y: 6, z: 2, r: 0.1 }); k.box(0.7, 1.4, 0.7, IRON, { y: 6.2, z: 2 });
+    if (p.hue) { k.box(2, 1, 19, 0x1b1c20, { x: 2.4, y: 6, z: 2, r: 0.3 }); return; }
     k.spin([[0, 0], [1.5, 0], [1.8, 1.2], [1.0, 2.6], [0.4, 3.0], [0.4, 4.4]], 0xe9dfc8, { x: 0.4, y: 6, z: -13.4, f: 'gloss' }); k.add(new k.T.CylinderGeometry(1.8, 2.9, 4.2, 28, 1, true).translate(0, 2.1, 0), 0xffb65c, { x: 0.4, y: 9.6, z: -13.4, f: 'glow' });
     k.box(5, 2.2, 4, 0xa8202c, { x: 0.5, y: 6, z: 14, ry: 0.3, r: 0.1, f: 'gloss' });
   },

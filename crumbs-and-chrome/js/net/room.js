@@ -13,7 +13,7 @@ import { HostClock } from './clock.js';
 import { cleanName } from '../store.js';
 import { cleanProfile, cleanPlayers, cleanSettings, cleanSetup, fairEvent } from './clean.js';
 
-export const VERSION = 4;
+export const VERSION = 5;
 const PREFIX = 'crumbs-and-chrome-', LETTERS = 'ABCDEFGHJKLMNPQRTUVWXY';
 // How many checks in a row a phone can stay silent before we give up on it. Counting checks
 // rather than seconds means nobody is dropped just because this phone was asleep.
