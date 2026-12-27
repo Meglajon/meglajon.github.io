@@ -14,7 +14,7 @@ import { Screens } from './ui/screens.js';
 import { HostRoom, GuestRoom, cleanCode } from './net/room.js';
 import { settings, saveSettings, recordTime, listFor, shareBoard, blendBoard, loadGhost, saveGhost } from './store.js';
 
-const SEND_EVERY = 50;                    // milliseconds between telling other phones where our cars are
+const SEND_EVERY = 30;                    // milliseconds between telling other phones where our cars are
 // The address may carry connection settings used for testing (see net/room.js).
 const keepTestSettings = () => { const all = new URLSearchParams(location.search), kept = new URLSearchParams(); for (const k of ['peer', 'relay', 'via']) if (all.has(k)) kept.set(k, all.get(k)); return kept.size ? `?${kept}` : ''; };
 const RESTART = 3;                        // seconds of countdown after a shared pause
@@ -269,7 +269,7 @@ class Game {
       if (!this.holding) { this.spare = Math.min(this.spare + dt, 0.12); while (this.spare >= STEP) { this.advance(); this.spare -= STEP; } }
       mix = this.spare / STEP;
     } else if (this.goAt !== Infinity && !this.paused) {          // with friends: keep to the host's clock
-      const target = (this.room.hostNow() - this.goAt) / 1000;
+      const target = (this.room.hostNow(this.last) - this.goAt) / 1000;      // the screen's own clock, so every frame is evenly spaced
       if (this.resuming) this.countBackIn(race.time - target);
       if (target - race.time > 0.6) race.time = target - 0.1;     // this phone was asleep; skip ahead
       for (let n = 0; n < 12 && race.time + STEP <= target; n++) this.advance();

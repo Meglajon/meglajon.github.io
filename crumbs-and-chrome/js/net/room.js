@@ -9,14 +9,16 @@
 // and a "fast" one for car positions that may drop packets but never waits for them.
 import { MAX_CARS } from '../config.js';
 import { HostRelay, guestRelays } from './relay.js';
+import { HostClock } from './clock.js';
 import { cleanName } from '../store.js';
 import { cleanProfile, cleanPlayers, cleanSettings, cleanSetup, fairEvent } from './clean.js';
 
-export const VERSION = 3;
+export const VERSION = 4;
 const PREFIX = 'crumbs-and-chrome-', LETTERS = 'ABCDEFGHJKLMNPQRTUVWXY';
 // How many checks in a row a phone can stay silent before we give up on it. Counting checks
 // rather than seconds means nobody is dropped just because this phone was asleep.
 const QUIET_LIMIT = { lobby: 30, race: 7 }, NO_ANSWER = 13;
+const RELAY_EVERY = 75;                   // milliseconds
 const RELAY_AFTER = 4000, GIVE_UP = 25000;
 const STUN = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
 
@@ -50,9 +52,9 @@ class Room {
   constructor(profile, on) {
     this.on = on; this.profile = cleanProfile(profile);
     this.players = []; this.settings = null; this.racing = false; this.closed = false;
-    this.offset = 0; this.bestPing = Infinity;
   }
-  hostNow() { return now() + this.offset; }
+  // The host's clock as it will read (or did read) when this phone's says `at`.
+  hostNow(at = now()) { return this.clock ? this.clock.read(at) : at; }
 
   openFast(link) {
     if (link.conn.relayed) return;
@@ -65,10 +67,10 @@ class Room {
   }
   sendFast(link, data) {
     if (link.fast?.readyState === 'open') { if (link.fast.bufferedAmount < 24000) link.fast.send(JSON.stringify(data)); return; }
-    // Relayed links get half as many updates: it is a shared service, and plenty to steer by.
-    link.turn = !link.turn;
-    if (link.conn.open && link.turn) link.conn.send({ t: 'fast', d: data });
+    if (link.conn.open && this.relayTurn()) link.conn.send({ t: 'fast', d: data });
   }
+  // Relayed links get fewer updates: it is a shared service, and it is plenty to steer by.
+  relayTurn() { if (now() - (this.relayedAt || 0) < RELAY_EVERY) return false; this.relayedAt = now(); return true; }
   close() { this.closed = true; clearInterval(this.beat); setTimeout(() => { this.peer?.destroy(); this.relay?.stop(); this.link?.conn.close(); }, 300); }
 }
 
@@ -175,8 +177,7 @@ export class HostRoom extends Room {
   sendCars(list) {
     const lines = new Set();
     for (const link of this.links.values()) if (link.player) { if (link.conn.relayed) lines.add(link.conn.line); else this.sendFast(link, list); }
-    this.turn = !this.turn;
-    if (lines.size && this.turn) this.relay.shout(lines, { t: 'fast', d: list });
+    if (lines.size && this.relayTurn()) this.relay.shout(lines, { t: 'fast', d: list });
   }
   sendEvents(list, run) { this.send({ t: 'ev', n: run, list }); }
 
@@ -241,11 +242,14 @@ export class GuestRoom extends Room {
     this.openFast(link);
     const ask = () => { if (!this.me && link.conn.open) link.conn.send({ t: 'join', v: VERSION, ...this.profile, board: this.on.shareBoard?.() }); };
     ask(); timers.push(setInterval(ask, 3000));
-    this.ping(); this.beat = setInterval(() => this.ping(), 1000);
+    this.clock = new HostClock();
+    this.ping(); for (const wait of [150, 300, 450, 600]) setTimeout(() => this.askTime(), wait);
+    this.beat = setInterval(() => this.ping(), 1000);
   }
 
+  askTime() { if (this.link.conn.open) this.link.conn.send({ t: 'ping', c: now() }); }
   ping() {
-    if (this.link.conn.open) this.link.conn.send({ t: 'ping', c: now() });
+    this.askTime();
     if (this.me && ++this.link.quiet > NO_ANSWER) this.lost();
   }
 
@@ -254,10 +258,7 @@ export class GuestRoom extends Room {
       case 'welcome': this.me = String(m.id); this.on.board?.(m.board); this.asking?.done(); break;
       case 'no': this.asking?.no(m.why); break;
       case 'pong': {
-        // The quickest round trip gives the truest idea of the host's clock.
-        const trip = now() - m.c;
-        this.bestPing = Math.min(this.bestPing * 1.02, 1e6);
-        if (Number.isFinite(m.h) && trip >= 0 && trip <= this.bestPing) { this.bestPing = trip; this.offset = m.h + trip / 2 - now(); }
+        this.clock.heard(m.c, m.h, now());
         this.state(m.s);                                    // in case a start or a pause went astray
         break;
       }

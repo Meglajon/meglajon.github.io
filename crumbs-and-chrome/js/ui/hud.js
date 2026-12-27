@@ -4,6 +4,7 @@ import { ITEMS } from '../data/items.js';
 import { colourById } from '../data/cars.js';
 import { clock } from '../store.js';
 import { clamp } from '../engine/maths.js';
+import { PLACES_LAG } from '../config.js';
 
 const ICONS = {
   fizz: '<svg viewBox="0 0 48 48"><path d="M27 3 9 28h12l-3 17 21-27H26z" fill="#ffd23f" stroke="#2b1a24" stroke-width="3" stroke-linejoin="round"/></svg>',
@@ -24,7 +25,7 @@ export class Hud {
   }
 
   start(race) {
-    this.race = race; this.root.hidden = false; this.next = 0; this.big.textContent = ''; this.note.textContent = ''; this.shown = null;
+    this.race = race; this.root.hidden = false; this.next = 0; this.big.textContent = ''; this.note.textContent = ''; this.shown = null; this.callAt = null;
     this.gap.hidden = race.mode !== 'breakaway'; this.list.hidden = race.mode === 'trial';
     this.controls.item.hidden = !race.items;
     this.rows = new Map(race.cars.map(c => { const row = el('li', el('b'), el('i', { style: { background: hexOf(colourById(c.colour)) } }), el('span', c.owner === race.me ? 'You' : c.name), el('em')); if (c.owner === race.me) row.className = 'me'; return [c.id, row]; }));
@@ -54,6 +55,8 @@ export class Hud {
       const mine = car === me; g.fillStyle = hexOf(colourById(car.colour)); g.strokeStyle = mine ? '#ffffff' : '#2b1a24'; g.lineWidth = mine ? 4 : 2.5;
       g.beginPath(); g.arc(...this.spot(car.x, car.z), mine ? 9 : 6.5, 0, 7); g.fill(); g.stroke();
     }
+    // With friends, wait for word from the other phones before saying who came where.
+    if (this.callAt && race.time > this.callAt && me) { this.callAt = null; this.shout(placeName(me.place), 'go'); }
     if (race.time < this.next && this.next - race.time < 0.2) return;
     this.next = race.time + 0.1;
     const shown = me || focus, trial = race.mode === 'trial', breakaway = race.mode === 'breakaway';
@@ -86,7 +89,7 @@ export class Hud {
     const who = race.cars.find(c => c.id === event.car), name = who === me ? 'You' : who?.name;
     if (event.type === 'count') this.shout(event.n || 'Go!', event.n ? '' : 'go');
     if (event.type === 'lap' && who === me && event.lap < race.laps) this.say(`${event.lap === race.laps - 1 && race.mode !== 'trial' ? 'Last lap! ' : ''}${clock(event.time)}${event.best && event.lap > 1 ? ' – your best' : ''}`, 2.2);
-    if (event.type === 'finish' && who === me) this.shout(race.mode === 'trial' ? 'Done!' : placeName(race.cars.filter(c => c.finish !== null).length), 'go');
+    if (event.type === 'finish' && who === me) { this.shout(race.mode === 'trial' ? 'Done!' : race.online ? 'Finished!' : placeName(race.cars.filter(c => c.finish !== null).length), 'go'); this.callAt = race.online ? race.time + PLACES_LAG + 0.5 : null; }
     if (event.type === 'closing' && me && me.finish === null) this.say('Someone has finished – hurry!', 2.5);
     if (event.type === 'out') this.say(who === me ? 'You were left behind' : `${name} is out`, 1.8);
     if (event.type === 'point' && event.won) this.shout(who === me ? 'Your point!' : `${name} wins it`, 'words');

@@ -3,15 +3,19 @@
 // bots and decides who has won. Nothing in here touches the screen or the network:
 //   events  things worth hearing or seeing (the picture and sound read these)
 //   outbox  things the other phones need to know (net/room.js sends these)
-import { STEP, COUNTDOWN, PHYSICS, LEVELS, SPEEDS, BREAKAWAY } from '../config.js';
+import { STEP, COUNTDOWN, PHYSICS, LEVELS, SPEEDS, BREAKAWAY, INPUT_LAG, PLACES_LAG } from '../config.js';
 import { carById, paced } from '../data/cars.js';
 import { ITEM_IDS, chooseItem, JAM, CORK, FIZZ_TIME, BUBBLE_TIME, PICKUP_RETURN } from '../data/items.js';
 import { makeCar, placeCar, stepCar, bumpCarIntoShapes, bumpCarIntoWalls, bumpCars } from './physics.js';
 import { Driver } from './bots.js';
+import { Trail } from './trail.js';
 import { hazardAt, hazardShapes } from './track.js';
 import { seeded, wrap, clamp, angleGap } from './maths.js';
 
 const HANDS_OFF = { steer: 0, go: 0, brake: 0 };
+const QUIETLY = () => {};
+const SPRING = 10;                       // how firmly corrections to other people's cars are made
+const TOO_FAR = 7;                       // a correction bigger than this is made at once
 const TIDY_UP = 45;                      // seconds everyone else gets once the first person finishes
 
 export class Race {
@@ -28,7 +32,9 @@ export class Race {
     this.over = null; this.closing = null; this.round = 1; this.roundOver = null;
     this.say = (type, data) => this.events.push({ type, ...data });
     this.cars = entries.map(e => makeCar({ ...e }, paced(carById(e.car), this.pace)));
-    this.cars.forEach(car => { car.score = 0; car.laps = 0; car.safe = 0; car.drivers = null; car.net = null; });
+    this.cars.forEach(car => { car.score = 0; car.laps = 0; car.safe = 0; car.drivers = null; car.trail = new Trail(track); car.input = HANDS_OFF; });
+    this.online = entries.some(e => e.owner !== 'bot' && e.owner !== me);
+    this.waiting = [];                   // what the player has asked for but the car has not done yet
     this.lineUp(0, this.cars);
     this.mine = car => car.owner === me || (host && car.owner === 'bot');
     this.shapes = [];
@@ -40,7 +46,7 @@ export class Race {
     order.forEach((car, k) => {
       const back = 3.2 + k * 1.9, dist = base - back;
       placeCar(car, this.track, wrap(dist, this.track.length), k % 2 ? 1.7 : -1.7, dist);
-      car.spin = 0; car.ghost = 0; car.out = false; car.net = null;
+      car.spin = 0; car.ghost = 0; car.out = false; car.trail?.clear(this.time);
       car.laps = Math.max(0, Math.floor(dist / this.track.length));
     });
   }
@@ -56,6 +62,7 @@ export class Race {
     this.countDown(was);
     this.shapes = this.track.hazards.flatMap(h => hazardShapes(h, this.time));
     const held = this.time < this.goAt;
+    if (this.online) { this.waiting.push({ ...controls }); controls = this.waiting.length > INPUT_LAG ? this.waiting.shift() : HANDS_OFF; }
 
     for (const car of this.cars) {
       if (car.out) continue;
@@ -65,6 +72,7 @@ export class Race {
       const auto = car.owner === 'bot' || car.finish !== null;
       let input = held ? HANDS_OFF : auto ? this.driver(car).think(STEP, this.time, this.cars) : controls;
       if (car.finish !== null) input = { ...input, go: input.go * 0.8, use: false };
+      car.input = input;
       stepCar(car, input, STEP, this.track, this.say);
       bumpCarIntoShapes(car, this.track.colliders, this.say);
       if (this.shapes.length) bumpCarIntoShapes(car, this.shapes, this.say);
@@ -218,9 +226,15 @@ export class Race {
     if (this.mode !== 'breakaway' && lap >= this.laps) this.tell('finish', { car: car.id, time: now, best: car.bestLap });
   }
 
+  // Between phones, everyone is compared at the same moment a little while ago, using the same
+  // messages. Comparing my car now with yours as last heard of would put us both in front.
   workOutPlaces() {
-    const order = [...this.cars].sort((a, b) =>
-      (a.finish ?? Infinity) - (b.finish ?? Infinity) || a.out - b.out || b.dist - a.dist);
+    const when = this.online ? this.time - PLACES_LAG : this.time, whole = this.mode === 'breakaway' ? Infinity : this.laps * this.track.length;
+    for (const car of this.cars) {
+      const dist = car.far = this.online && car.trail.last ? car.trail.at(when).dist : car.dist;
+      car.crossed = car.finish !== null && car.finish <= when ? car.finish : dist >= whole ? when - (dist - whole) / Math.max(5, car.speed) : Infinity;
+    }
+    const order = [...this.cars].sort((a, b) => (a.crossed === b.crossed ? 0 : a.crossed - b.crossed) || a.out - b.out || b.far - a.far);
     order.forEach((car, i) => { car.place = i + 1; });
     this.order = order;
   }
@@ -319,16 +333,34 @@ export class Race {
 
   // A phone has dropped out: the host's bots take over its car.
   handOver(owner) {
-    for (const car of this.cars) if (car.owner === owner) { car.owner = 'bot'; car.left = true; car.net = null; }
+    for (const car of this.cars) if (car.owner === owner) { car.owner = 'bot'; car.left = true; }
   }
 
   // ---- where a car is, squeezed into a short list for sending
 
-  pack(car) {
-    const r = v => Math.round(v * 100) / 100;
+  // Sent as it will be when the controls already pressed have taken effect.
+  pack(real) {
+    const r = v => Math.round(v * 100) / 100, fine = v => Math.round(v * 1000) / 1000;
+    const car = this.online ? this.lookAhead(real) : real, at = Math.round((this.time + (this.online ? INPUT_LAG * STEP : 0)) * 1e4) / 1e4;
     const flags = (car.air ? 1 : 0) | (car.fallen > 0 ? 2 : 0) | (car.ghost > 0 ? 4 : 0) | (car.item ? 8 : 0);
-    return [car.id, r(car.x), r(car.y), r(car.z), r(car.heading), r(car.vx), r(car.vy), r(car.vz), r(car.dist), r(car.steer),
-      flags, r(car.spin), r(car.boost), r(car.bubble), r(this.time), car.item ? ITEM_IDS.indexOf(car.item) : -1, r(car.bestLap), this.run];
+    const list = [car.id, fine(car.x), fine(car.y), fine(car.z), fine(car.heading), r(car.vx), r(car.vy), r(car.vz), r(car.dist), r(car.steer),
+      flags, r(car.spin), r(car.boost), r(car.bubble), at, car.item ? ITEM_IDS.indexOf(car.item) : -1, r(car.bestLap), this.run];
+    if (!(at <= real.trail.last?.at)) real.trail.add(this.sample(list));       // judge ourselves by what we told the others
+    return list;
+  }
+
+  sample([, x, y, z, heading, vx, vy, vz, dist, steer, flags, spin, , , at]) { return { at, x, y, z, heading, vx, vy, vz, dist, steer, spin, air: Boolean(flags & 1), fallen: Boolean(flags & 2) }; }
+
+  lookAhead(car) {
+    if (car.fallen > 0 || car.out) return car;
+    const soon = { ...car }, mine = car.owner === this.me && car.finish === null;
+    for (let k = 0; k < INPUT_LAG; k++) {
+      const input = this.time + (k + 1) * STEP < this.goAt ? HANDS_OFF : (mine && this.waiting[k]) || car.input;
+      stepCar(soon, input, STEP, this.track, QUIETLY);
+      bumpCarIntoShapes(soon, this.track.colliders, QUIETLY);
+      if (this.track.walls.length) bumpCarIntoWalls(soon, this.track.walls, QUIETLY);
+    }
+    return soon;
   }
 
   unpack(list) {
@@ -336,30 +368,32 @@ export class Race {
     // Straight after a rematch, a phone may still be sending where it was in the last race.
     if (list[17] !== this.run) return null;
     const car = this.cars.find(c => c.id === list[0]);
-    if (!car || this.mine(car) || (car.net && list[14] <= car.net.at)) return null;
-    const [, x, y, z, heading, vx, vy, vz, dist, steer, flags, spin, boost, bubble, at, item, bestLap] = list;
-    car.net = { x, y, z, heading, vx, vy, vz, at };
-    Object.assign(car, { dist, steer, spin, boost, bubble, bestLap, air: Boolean(flags & 1), fallen: flags & 2 ? 1 : 0, ghost: flags & 4 ? 1 : 0,
-      item: ITEM_IDS[item] || null });
+    if (!car || this.mine(car) || list[14] <= (car.trail.last?.at ?? car.trail.since) || Math.abs(list[14] - this.time) > 5) return null;
+    const [, , , , , , , , , , flags, spin, boost, bubble, , item, bestLap] = list;
+    // If this changes where the car ought to be, keep drawing it where it was and ease the
+    // difference away, so a correction never shows as a jump.
+    const { trail } = car, was = trail.last ? trail.at(this.time) : null, leapt = trail.add(this.sample(list)), now = trail.at(this.time);
+    const old = car.off, off = was && !leapt && { x: was.x + old.x - now.x, y: was.y + old.y - now.y, z: was.z + old.z - now.z, heading: angleGap(now.heading, was.heading + old.heading),
+      vx: was.vx + old.vx - now.vx, vz: was.vz + old.vz - now.vz, turn: old.turn, snap: false };
+    car.off = off && Math.hypot(off.x, off.z) < TOO_FAR ? off : { x: 0, y: 0, z: 0, heading: 0, vx: 0, vz: 0, turn: 0, snap: true };
+    Object.assign(car, { spin, boost, bubble, bestLap, air: Boolean(flags & 1), fallen: flags & 2 ? 1 : 0, ghost: flags & 4 ? 1 : 0, item: ITEM_IDS[item] || null });
     return car;
   }
 
-  // Someone else's car: glide towards where their phone says it should be by now.
+  // Someone else's car: put it where their phone says it should be by now.
   followRemote(car) {
     car.px = car.x; car.py = car.y; car.pz = car.z; car.pheading = car.heading;
-    const n = car.net;
-    if (!n) return;
-    const age = clamp(this.time - n.at, 0, 0.35);
-    const x = n.x + n.vx * age, y = n.y + (car.air ? n.vy * age : 0), z = n.z + n.vz * age;
-    const far = Math.hypot(x - car.x, z - car.z) > 7;
-    const pull = far ? 1 : 0.22;
-    car.vx = n.vx; car.vy = n.vy; car.vz = n.vz;
-    car.x += n.vx * STEP * (1 - pull) + (x - car.x) * pull;
-    car.z += n.vz * STEP * (1 - pull) + (z - car.z) * pull;
-    car.y += (y - car.y) * (far ? 1 : 0.3);
-    car.heading += angleGap(car.heading, n.heading) * (far ? 1 : 0.25);
-    if (far) { car.px = car.x; car.py = car.y; car.pz = car.z; car.pheading = car.heading; }
-    const here = this.track.locate(car.x, car.z, far ? this.track.indexAt(car.dist) : car.near, 12);
+    if (!car.trail.last || !car.off) return;
+    // The difference is drawn in by a soft spring, so the car's speed never changes suddenly either.
+    const p = car.trail.at(this.time), { off } = car, pull = (at, speed) => speed - (SPRING * SPRING * at + 2 * SPRING * speed) * STEP;
+    off.vx = pull(off.x, off.vx); off.vz = pull(off.z, off.vz); off.turn = pull(off.heading, off.turn);
+    off.x += off.vx * STEP; off.z += off.vz * STEP; off.heading += off.turn * STEP; off.y *= 0.88;
+    car.x = p.x + off.x; car.y = p.y + off.y; car.z = p.z + off.z; car.heading = p.heading + off.heading;
+    if (!car.air && !car.fallen) { const ground = this.track.groundAt(car.x, car.z, car.y, PHYSICS.stepUp); if (ground && Math.abs(ground.y - car.y) < 0.8) car.y = ground.y; }
+    if (off.snap) { off.snap = false; car.px = car.x; car.py = car.y; car.pz = car.z; car.pheading = car.heading; }
+    Object.assign(car, { vx: p.vx, vy: p.vy, vz: p.vz, dist: p.dist });
+    car.steer += (p.steer - car.steer) * 0.3;
+    const here = this.track.locate(car.x, car.z, this.track.indexAt(car.dist), 12);
     car.near = here.i; car.lat = here.lat;
     const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
     car.speed = car.vx * fx + car.vz * fz;
@@ -368,4 +402,3 @@ export class Race {
     if (car.spin) car.spin = Math.max(0, car.spin - STEP);
   }
 }
-

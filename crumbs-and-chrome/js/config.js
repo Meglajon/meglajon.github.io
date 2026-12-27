@@ -4,6 +4,12 @@ export const STEP = 1 / 60;              // the engine always moves in steps thi
 export const MAX_CARS = 8;
 export const COUNTDOWN = 3.6;            // seconds between "everyone is ready" and "go"
 
+// Racing between phones. Everyone's controls take effect this many steps late (a fifteenth of a
+// second), and in that time the news reaches the other phones, so cars can be drawn where they
+// really are. Places are judged at a moment every phone has already heard about.
+export const INPUT_LAG = 4;
+export const PLACES_LAG = 0.3;
+
 export const LAP_CHOICES = [1, 2, 3, 5, 7, 10];
 export const POINT_CHOICES = [3, 5, 7];
 export const CUP_POINTS = [10, 8, 6, 5, 4, 3, 2, 1];

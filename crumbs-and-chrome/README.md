@@ -45,6 +45,8 @@ Plain JavaScript modules: nothing to install or build. GitHub Pages serves the f
 ## Changing things
 
 * **A car:** edit `js/data/cars.js`, then run `npm run balance` to see whether it is still a fair race.
+* **Online feel:** `INPUT_LAG` and `PLACES_LAG` in `js/config.js`. Controls act a fifteenth of a second late when racing
+  friends, which gives the news time to reach the other phones; `js/engine/trail.js` fills in anything still on its way.
 * **A track:** edit its file in `js/data/tracks/`. `road` is a loop of `[x, z]` points; add `{ h: 2 }` for a ramp
   or `{ gap: true }` for a jump. Then run `npm run check`, which proves a car can get round.
   `node tools/check-tracks.js plan.html` draws every track from above.

@@ -11,6 +11,7 @@ import { blendBoard, bestTimes, listFor, recordTime, cleanName, clock, clearBoar
 import { cleanCode, makeCode } from '../js/net/room.js';
 import { cleanSetup, cleanSettings, fairEvent } from '../js/net/clean.js';
 import { packet, unwrap } from '../js/net/relay.js';
+import { HostClock } from '../js/net/clock.js';
 import { SONGS } from '../js/audio/songs.js';
 import { renderSong, barsOf } from '../js/audio/band.js';
 import { engineLoop, ENGINES } from '../js/audio/engine.js';
@@ -62,6 +63,50 @@ test('two phones agree about where a car is', () => {
     if (i % 3 === 0) guest.unpack(JSON.parse(JSON.stringify(host.pack(host.cars[0]))));
   }
   assert.ok(Math.hypot(host.cars[0].x - guest.cars[0].x, host.cars[0].z - guest.cars[0].z) < 0.6);
+});
+
+// Three phones whose messages take a while to arrive, and not always equally long.
+function laggyRace(seconds, watch) {
+  const random = seeded(4), owners = ['host', 'p1', 'p2'], track = new Track(trackById('breakfast'));
+  const entries = owners.map((owner, id) => ({ id, name: owner, car: ['pip', 'dart', 'brick'][id], colour: 'red', owner }));
+  const phones = owners.map((me, i) => ({ race: new Race({ track, entries, me, host: i === 0, items: false, laps: 1 }), post: [] }));
+  const send = (to, now, hops, act) => to.post.push([now + hops * (0.04 + random() * 0.05), act]);
+  for (let f = 0; f < seconds * 60; f++) {
+    const now = f / 60;
+    phones.forEach((phone, i) => {
+      const { race } = phone, others = phones.filter(p => p !== phone), hops = p => (i && p !== phones[0] ? 2 : 1);
+      phone.post = phone.post.filter(([at, act]) => at > now || act(race));
+      race.step(race.time > 0 ? race.driver(race.player).think(1 / 60, race.time, race.cars) : undefined); race.events.length = 0;
+      for (const e of race.outbox.splice(0)) others.forEach(p => send(p, now, hops(p), r => { r.hear(e); }));
+      if (f % 2) { const list = JSON.parse(JSON.stringify(race.pack(race.player))); others.forEach(p => send(p, now, hops(p), r => { r.unpack(list); })); }
+    });
+    if (phones[0].race.time > 2 && !phones.some(p => p.race.over)) watch(phones.map(p => p.race));
+  }
+}
+
+test('lagging phones never both think they are in front', () => {
+  let looks = 0, apart = 0;
+  laggyRace(45, races => { looks++; if (new Set(races.map(r => r.player.place)).size < 3) apart++; });
+  assert.ok(looks > 1000 && apart / looks < 0.02, `${apart} of ${looks}`);
+});
+
+test('other people\u2019s cars move smoothly through the lag', () => {
+  const seen = [], jolts = [];
+  laggyRace(20, races => {
+    const c = races[1].cars[2]; seen.push([c.x, c.z]);
+    if (seen.length > 2) { const [a, b, d] = seen.slice(-3); jolts.push(Math.hypot(d[0] - 2 * b[0] + a[0], d[1] - 2 * b[1] + a[1])); }
+  });
+  jolts.sort((a, b) => a - b);
+  assert.ok(jolts[Math.floor(jolts.length * 0.95)] < 0.04, `${jolts[Math.floor(jolts.length * 0.95)]}`);
+});
+
+test('the shared clock finds the host\u2019s time and never lurches', () => {
+  const clock = new HostClock(), random = seeded(9); let last = null;
+  for (let t = 0; t < 20000; t += 16) {
+    if (t % 1008 === 0) { const there = 20 + random() * 120, back = 20 + random() * 120; clock.heard(t - there - back, t - back + 5000, t); }
+    const time = clock.read(t); if (last !== null) assert.ok(Math.abs(time - last - 16) < 1 || t < 2100); last = time;
+  }
+  assert.ok(Math.abs(last - (19984 + 5000)) < 45);
 });
 
 test('messages left over from the last race cannot freeze a car', () => {
