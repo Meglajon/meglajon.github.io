@@ -37,7 +37,7 @@ Plain JavaScript modules: nothing to install or build. GitHub Pages serves the f
 | `js/engine/` | The race itself: road, physics, computer drivers, rules. No graphics, so it can be tested on its own |
 | `js/net/` | `room.js`: hosting and joining. `relay.js`: the way round awkward Wi-Fi. `clean.js`: checks everything other phones send |
 | `js/render/` | The 3D picture. All models and patterns are made in code |
-| `js/audio/` | Sound effects and music, also made in code |
+| `js/audio/` | Sounds, also made in code. `songs.js` is the set list, `band.js` plays it, `engine.js` is the cars |
 | `js/ui/` | Menus, race display, and touch, keyboard and controller input |
 | `js/store.js` | Settings and the scoreboard |
 | `vendor/`, `fonts/` | three.js, PeerJS, a QR code maker and two fonts (see `vendor/LICENCES.txt`) |

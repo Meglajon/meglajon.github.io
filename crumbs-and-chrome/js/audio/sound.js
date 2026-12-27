@@ -24,7 +24,7 @@ export class Sound {
   setLevels(level) {
     this.level = level;
     if (!this.ready) return;
-    this.out.gain.value = level.sound; this.musicOut.gain.value = level.music * 0.5;
+    this.out.gain.value = level.sound; this.musicOut.gain.value = level.music * 0.7;
   }
 
   makeEngine() {

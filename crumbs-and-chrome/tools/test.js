@@ -11,6 +11,8 @@ import { blendBoard, bestTimes, listFor, recordTime, cleanName, clock, clearBoar
 import { cleanCode, makeCode } from '../js/net/room.js';
 import { cleanSetup, cleanSettings, fairEvent } from '../js/net/clean.js';
 import { packet, unwrap } from '../js/net/relay.js';
+import { SONGS } from '../js/audio/songs.js';
+import { renderSong, barsOf } from '../js/audio/band.js';
 import { engineLoop, ENGINES } from '../js/audio/engine.js';
 
 const bots = n => Array.from({ length: n }, (_, i) => ({ id: i, name: `Bot ${i}`, car: CARS[i % CARS.length].id, colour: 'red', owner: 'bot' }));
@@ -119,6 +121,18 @@ test('engine loops are level, unclipped and join up without a click', () => {
     let step = 0; for (let i = 1; i < loop.length; i++) step = Math.max(step, Math.abs(loop[i] - loop[i - 1]));
     assert.ok(Math.abs(power - 0.24) < 0.01 && loop.every(v => Math.abs(v) < 1)); assert.ok(Math.abs(loop[0] - loop.at(-1)) <= step);
   }
+});
+
+test('every song is written correctly and every track has one', () => {
+  for (const def of TRACKS) assert.ok(SONGS[def.tune], def.id);
+  for (const [name, song] of Object.entries(SONGS)) for (const part of song.parts) {
+    for (const bar of [...(part.riff || []), ...(part.strum ? [part.strum] : [])]) assert.match(bar, /^[0-9a-zD.-]{16}$/, name);
+    for (const bar of part.lead || []) assert.match(bar, /^[0-9a-z.-]{8}$/, name);
+    if (part.tune) assert.equal(part.tune.split(' ').reduce((n, w) => n + Number(w.split(':')[1]), 0), barsOf(part) * 4, name);
+  }
+  const [left, right] = renderSong(SONGS.splash, 16000);
+  const loud = Math.sqrt(left.reduce((a, v) => a + v * v, 0) / left.length);
+  assert.ok(loud > 0.2 && loud < 0.45 && left.every(v => Math.abs(v) <= 1) && left.some((v, i) => v !== right[i]));
 });
 
 test('computer cars wait for people, and easier ones are slower', () => {

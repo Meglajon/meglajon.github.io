@@ -264,6 +264,7 @@ class Game {
       const car = race.cars.find(c => c.id === e.car);
       this.sound.react(e, car ? this.near(car) : 1, car === me);
       if (settings.buzz && car === me && document.body.classList.contains('touching')) { if (e.type === 'bump' && e.hard > 7) navigator.vibrate?.(18); if (e.type === 'hit' || e.type === 'fall') navigator.vibrate?.(60); }
+      if (e.type === 'lap' && car === me && race.laps > 1) this.music.hurry(e.lap === race.laps - 1);
       if (e.type === 'lap' && car === me && race.mode === 'trial') this.lapDone(e);
     }
   }
