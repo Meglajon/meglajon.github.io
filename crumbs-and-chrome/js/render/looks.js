@@ -1,0 +1,11 @@
+// The mood of each track: light, air, and what the room beyond the table is like.
+export const LOOKS = {
+  dinner:    { sky: 0x6b3f33, fog: 0x6b3f33, sun: 0xfff0d6, sunPower: 2.5, fill: 0xffe3c4, ground: 0x7a4a38, fillPower: 1.35, sunAt: [26, 60, 22], drape: 0xf3ecdd, edge: 'cloth', room: 'christmas', zones: { gravy: 0x7a4418, cranberry: 0xb01733 }, markers: 'sweet' },
+  candlelit: { sky: 0x1b1530, fog: 0x1b1530, sun: 0xffc98a, sunPower: 1.9, fill: 0x8f7fd0, ground: 0x3a2030, fillPower: 1.5, sunAt: [-22, 52, 26], drape: 0x1f5a3d, edge: 'cloth', room: 'christmas', dark: true, zones: { custard: 0xffce4a, cream: 0xfffaf0 }, markers: 'button' },
+  worktop:   { sky: 0xbfd9e6, fog: 0xbfd9e6, sun: 0xfff6e2, sunPower: 2.7, fill: 0xeaf4fb, ground: 0x9a8d78, fillPower: 1.3, sunAt: [-30, 58, 18], drape: 0xb7b3a8, edge: 'slab', room: 'kitchen', zones: { water: 0x9fd4ea, oil: 0xe2b93a, flour: 0xfffaf0 }, markers: 'cube' },
+  breakfast: { sky: 0xffdcae, fog: 0xffdcae, sun: 0xffe4b8, sunPower: 2.8, fill: 0xfff2de, ground: 0xa87f58, fillPower: 1.25, sunAt: [38, 46, 20], drape: 0xa86c3a, edge: 'slab', room: 'kitchen', zones: { milk: 0xffffff, syrup: 0xb0560f }, markers: 'hoop' },
+  tub:       { sky: 0xcdeaf0, fog: 0xcdeaf0, sun: 0xffffff, sunPower: 2.4, fill: 0xe9f8fb, ground: 0xa9ccd4, fillPower: 1.55, sunAt: [18, 60, 26], room: 'tub', zones: { water: 0x7fcdea, shampoo: 0xb58be0 }, markers: 'bubble' },
+  tiles:     { sky: 0xd9eef0, fog: 0xd9eef0, sun: 0xfffaf0, sunPower: 2.5, fill: 0xf0fafb, ground: 0x9fbabd, fillPower: 1.35, sunAt: [-26, 60, 24], room: 'bathroom', zones: { water: 0x8fd2ec, toothpaste: 0x7fe3d6, talc: 0xffffff }, markers: 'cotton' },
+  desk:      { sky: 0xa9c4dd, fog: 0xa9c4dd, sun: 0xfff1d8, sunPower: 2.6, fill: 0xe6eefc, ground: 0x7a5a48, fillPower: 1.25, sunAt: [24, 56, -24], drape: 0x6e4429, edge: 'slab', room: 'bedroom', zones: { ink: 0x2b3f9e, glue: 0xf4f7fb, cola: 0x4a2412 }, markers: 'pin' },
+  bedtime:   { sky: 0x141a35, fog: 0x141a35, sun: 0xa9bfff, sunPower: 1.7, fill: 0x8fa2e6, ground: 0x2a2f55, fillPower: 1.75, sunAt: [-30, 54, -18], room: 'bedroomfloor', dark: true, zones: { slime: 0x7be04a, jam: 0xc2203f, marbles: 0x7fa8ff }, markers: 'brick' },
+};

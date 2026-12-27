@@ -14,8 +14,8 @@ Everything is in `index.html`. Near the top of the `<script>` part there's a lis
 * `image` is a picture in the `images` folder, 800 × 450 pixels. Leave it out and the card
   shows the first letter of the name instead.
 
-The Last Sprout and Clodhopper are kept inside this repository, in the `the-last-sprout`
-and `clodhopper` folders, so they have no `repo` line. Each has its own README explaining
+Crumbs & Chrome, Clodhopper and The Last Sprout are kept inside this repository, in the
+`crumbs-and-chrome`, `clodhopper` and `the-last-sprout` folders, so they have no `repo` line. Each has its own README explaining
 how the code is laid out.
 
 New projects with a GitHub Pages site turn up on their own under **More** until you add

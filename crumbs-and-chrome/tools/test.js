@@ -1,0 +1,90 @@
+// Quick checks on the rules of the game. Run with: npm test
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Track, hazardAt } from '../js/engine/track.js';
+import { Race } from '../js/engine/race.js';
+import { TRACKS, CUPS, trackById } from '../js/data/tracks/index.js';
+import { CARS } from '../js/data/cars.js';
+import { chooseItem, ITEM_IDS } from '../js/data/items.js';
+import { seeded } from '../js/engine/maths.js';
+import { blendBoard, bestTimes, cleanName, clock, clearBoard } from '../js/store.js';
+import { cleanCode, makeCode, fairEvent } from '../js/net/room.js';
+
+const bots = n => Array.from({ length: n }, (_, i) => ({ id: i, name: `Bot ${i}`, car: CARS[i % CARS.length].id, colour: 'red', owner: 'bot' }));
+const run = (race, until, limit = 400) => { while (!until(race) && race.time < limit) { race.step(); race.outbox.length = 0; } return race; };
+
+test('every race finishes, with everyone placed and times in order', () => {
+  for (const def of TRACKS) {
+    const race = run(new Race({ track: new Track(def), entries: [{ ...bots(1)[0], owner: 'me' }, ...bots(4).slice(1)], laps: 1 }), r => r.time > 1);
+    race.cars[0].owner = 'bot'; run(race, r => r.cars.every(c => c.finish !== null));
+    const results = race.results();
+    assert.equal(results.length, 4, def.name);
+    assert.deepEqual(results.map(r => r.time), results.map(r => r.time).sort((a, b) => a - b));
+  }
+});
+
+test('nobody moves before the lights go out', () => {
+  const race = run(new Race({ track: new Track(TRACKS[0]), entries: bots(6) }), r => r.time > -0.1);
+  assert.ok(race.cars.every(c => c.speed === 0));
+});
+
+test('driving off the table costs time but puts you back on the road', () => {
+  const track = new Track(trackById('sprouts')), race = new Race({ track, entries: [{ ...bots(1)[0], owner: 'me' }], items: false });
+  const seen = new Set();
+  while (race.time < 12) { race.step({ steer: 0, go: 1, brake: 0 }); race.events.forEach(e => seen.add(e.type)); race.events.length = 0; if (seen.has('back')) break; }
+  assert.ok(seen.has('fall') && seen.has('back'));
+  assert.ok(track.onTable(race.cars[0].x, race.cars[0].z) && Math.abs(race.cars[0].lat) < 1);
+});
+
+test('cutting across the table does not count as progress', () => {
+  const track = new Track(trackById('sprouts')), race = new Race({ track, entries: [{ ...bots(1)[0], owner: 'me' }], items: false });
+  run(race, r => r.time > 0);
+  const car = race.cars[0], before = car.dist, far = track.pose(track.length * 0.6);
+  car.x = far.x; car.z = far.z; race.step();
+  assert.ok(Math.abs(car.dist - before) < 20);
+});
+
+test('Breakaway knocks cars out until someone reaches the target', () => {
+  const race = run(new Race({ track: new Track(trackById('tiles')), entries: bots(4), mode: 'breakaway', target: 3 }), r => r.over, 600);
+  assert.ok(race.over[0].score >= 3);
+});
+
+test('two phones agree about where a car is', () => {
+  const track = new Track(trackById('carpet')), entries = [{ id: 0, name: 'A', car: 'pip', colour: 'red', owner: 'host' }, { id: 1, name: 'B', car: 'dart', colour: 'blue', owner: 'p1' }];
+  const host = new Race({ track, entries, me: 'host', host: true, items: false }), guest = new Race({ track, entries, me: 'p1', host: false, items: false });
+  for (let i = 0; i < 900; i++) {
+    host.step(host.time > 0 ? host.driver(host.cars[0]).think(1 / 60, host.time, host.cars) : undefined); guest.step();
+    if (i % 3 === 0) guest.unpack(JSON.parse(JSON.stringify(host.pack(host.cars[0]))));
+  }
+  assert.ok(Math.hypot(host.cars[0].x - guest.cars[0].x, host.cars[0].z - guest.cars[0].z) < 0.6);
+});
+
+test('hazards depend only on the clock', () => {
+  for (const def of TRACKS) for (const h of def.hazards) assert.deepEqual(hazardAt(h, 12.34), hazardAt(structuredClone({ ...h, track: undefined }), 12.34));
+});
+
+test('the leader gets defence, the back marker gets speed', () => {
+  const random = seeded(4), count = place => { const n = Object.fromEntries(ITEM_IDS.map(i => [i, 0])); for (let i = 0; i < 2000; i++) n[chooseItem(random, place, 8)]++; return n; };
+  const first = count(1), last = count(8);
+  assert.ok(first.jam + first.bubble > first.fizz + first.cork && last.fizz + last.cork > last.jam + last.bubble);
+});
+
+test('scoreboards blend without duplicates, and nonsense from other phones is ignored', () => {
+  clearBoard();
+  const good = { name: 'Amy', car: 'pip', colour: 'pink', time: 21.5, when: 1 };
+  blendBoard({ sprouts: { lap: [good, good, { ...good, time: 'fast' }, { ...good, time: 0.2 }, null], bogus: [good] }, nowhere: { lap: [good] } });
+  blendBoard({ sprouts: { lap: [good, { ...good, name: '<b>Eve</b>', time: 20 }] } }); blendBoard('rubbish'); blendBoard(null);
+  assert.deepEqual(bestTimes('sprouts', 'lap').map(t => [t.name, t.time]), [['bEveb', 20], ['Amy', 21.5]]);
+});
+
+test('the host only accepts sensible messages', () => {
+  assert.ok(fairEvent({ type: 'take', car: 1, i: 3 }));
+  for (const bad of [null, { type: 'end', car: 1 }, { type: 'constructor', car: 1 }, { type: 'take', car: 1, i: 'length' }, { type: 'jam', car: 1, x: NaN, y: 0, z: 0, from: 1 }, { type: 'hit', car: 1, extra: {} }]) assert.ok(!fairEvent(bad));
+});
+
+test('names, codes and times are tidy', () => {
+  assert.equal(cleanName('  Jon   <script> '), 'Jon script'); assert.equal(cleanName('Zoë-Mae O’Brien the Third').length <= 12, true);
+  assert.match(makeCode(), /^[A-Z]{4}$/); assert.equal(cleanCode(' ab-cd9 '), 'ABCD');
+  assert.equal(clock(75.004), '1:15.00'); assert.equal(clock(null), '–');
+  for (const cup of Object.values(CUPS)) for (const id of cup.tracks) assert.equal(trackById(id).id, id);
+});
