@@ -45,13 +45,13 @@ export const tiles = {
     { kind: 'stick', look: 'toothpaste', x: -56, z: -27, rx: 3, rz: 4 },
     { kind: 'slip', look: 'talc', x: -48, z: 16, rx: 4, rz: 2.8 },
   ],
-  hazards: [{ kind: 'slide', look: 'looroll', x: -24, z: 31, x2: -24, z2: 44.6, w: 4.6, d: 5, every: 5.4 }],
+  hazards: [{ kind: 'slide', look: 'looroll', x: 5, z: 30.6, x2: 5, z2: 44.4, w: 4.6, d: 5, every: 5.4 }],
   boosts: [[0.05, 1.4], [0.36, 0], [0.64, 1.4]],
   pickups: [0.14, 0.33, 0.55, 0.8],
   props: [
     P('toilet', 27, -21, 180, 0.8), P('basin', -38, -21, 0, 0.62), P('scales', -22, 18, 12), P('basket', 54, 40.2, 0, 0.8), P('bin', 40, 33, 0, 0.85), P('slipper', 2, 15, 25), P('slipper', 10, 19, 38), P('towels', 58, -36, 8, 0.95), P('looroll', 55, -24, 0), P('looroll', 59.4, -24.6, 0), P('looroll', 57.2, -20.4, 0, 0.95), P('loobrush', -4, -26, 0), P('duck', 3, -40, 20, 0.9),
-    P('toothpaste', -38, -7.6, 60, 0.9), P('rinsecup', -38, -30, 0, 0.8), P('soap', 40, 4, 60), P('nailbrush', -30, 30, 95, 0.9), P('nailbrush', 24, 8, 20), P('shampoo', -7, -36, 0, 0.9), P('shampoo', 30, 41, 0, 0.9, { hue: 1 }), P('whale', -63, 0, 90, 0.9), P('bathsponge', -28, 4, 0, 0.9), P('boat', 16, 4, 100, 0.8), P('rinsecup', -9, 27, 0, 0.9, { hue: 1 }),
-    P('bathmat', 10, 14, 24), P('rolltrail', -24, 38, 0), P('toothbrush', -47, -21, 10), P('toothbrush', 48, 8, 60), P('socks', -8, 9, 40),
+    P('toothpaste', -38, -7.6, 60, 0.9), P('rinsecup', -38, -30, 0, 0.8), P('soap', 40, 4, 60), P('nailbrush', -30, 30, 95, 0.9), P('nailbrush', 24, 8, 20), P('shampoo', -7, -36, 0, 0.9), P('shampoo', 30, 41, 0, 0.9, { hue: 1 }), P('whale', -63, 0, 90, 0.9), P('bathsponge', -28, 4, 0, 0.9), P('boat', 16, 4, 100, 0.8), P('rinsecup', -11, 27, 0, 0.9, { hue: 1 }),
+    P('bathmat', 10, 14, 24), P('rolltrail', 5, 37.6, 0), P('toothbrush', -47, -21, 10), P('toothbrush', 48, 8, 60), P('socks', -8, 9, 40),
   ],
   loose: { kind: 'cottonball', count: 26 },
 };

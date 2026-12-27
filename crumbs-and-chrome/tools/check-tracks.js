@@ -30,6 +30,12 @@ for (const def of TRACKS) {
       }
     }
   }
+  // The starting grid has to be the same for everyone.
+  for (let d = -18; d <= 10; d++) {
+    const p = track.pose(wrap(d, track.length)), zone = track.zones.find(z => Math.hypot(z.x - p.x, z.z - p.z) < Math.max(z.rx, z.rz) + 3);
+    const near = zone || track.hazards.find(h => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].some(t => { const q = hazardAt(h, t); return Math.hypot(q.x - p.x, q.z - p.z) < 5; }));
+    if (near) { problems.push(`${near.look} on the starting grid`); break; }
+  }
   const onRoad = track.colliders.filter(c => {
     const at = track.nearestAnywhere(c.x, c.z), size = c.r || Math.min(c.hw, c.hd);
     return at.dist < track.w[at.i] / 2 + size - 0.4 && track.h[at.i] < 0.4 && !track.open[at.i];
