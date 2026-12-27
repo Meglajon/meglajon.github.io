@@ -9,9 +9,10 @@
 // and a "fast" one for car positions that may drop packets but never waits for them.
 import { MAX_CARS } from '../config.js';
 import { HostRelay, guestRelays } from './relay.js';
+import { cleanName } from '../store.js';
 import { cleanProfile, cleanPlayers, cleanSettings, cleanSetup, fairEvent } from './clean.js';
 
-export const VERSION = 2;
+export const VERSION = 3;
 const PREFIX = 'crumbs-and-chrome-', LETTERS = 'ABCDEFGHJKLMNPQRTUVWXY';
 // How many checks in a row a phone can stay silent before we give up on it. Counting checks
 // rather than seconds means nobody is dropped just because this phone was asleep.
@@ -121,16 +122,17 @@ export class HostRoom extends Room {
 
   message(link, m) {
     if (m.t === 'fast') { this.fastMessage(link, m.d); return; }
-    if (m.t === 'ping') { link.conn.send({ t: 'pong', c: m.c, h: now(), go: this.on.goAt?.() || null }); return; }
+    if (m.t === 'ping') { link.conn.send({ t: 'pong', c: m.c, h: now(), s: this.on.raceState?.() || null }); return; }
     if (m.t === 'hello') { link.conn.send(m.v === VERSION ? { t: 'here' } : { t: 'no', why: 'version' }); return; }
     if (m.t === 'join') { this.letIn(link, m); return; }
     const who = link.player;
     if (!who) return;
     if (m.t === 'me') { Object.assign(who, cleanProfile(m), { ready: Boolean(m.ready) }); this.tellLobby(); }
     else if (m.t === 'loaded') { who.loaded = m.n; this.on.loaded?.(); }
+    else if (m.t === 'pause') this.on.askPause?.(who.name, Boolean(m.on));
     else if (m.t === 'ev' && Array.isArray(m.list)) {
       const fair = m.list.slice(0, 20).filter(e => fairEvent(e) && this.on.ownsCar?.(who.id, e.car));
-      if (fair.length) { this.on.events?.(fair); this.send({ t: 'ev', list: fair }, link); }
+      if (fair.length) { this.on.events?.(fair, m.n); this.send({ t: 'ev', n: m.n, list: fair }, link); }
     } else if (m.t === 'bye') this.lose(link);
   }
 
@@ -176,7 +178,7 @@ export class HostRoom extends Room {
     this.turn = !this.turn;
     if (lines.size && this.turn) this.relay.shout(lines, { t: 'fast', d: list });
   }
-  sendEvents(list) { this.send({ t: 'ev', list }); }
+  sendEvents(list, run) { this.send({ t: 'ev', n: run, list }); }
 
   leave() { this.send({ t: 'bye' }); this.close(); }
 }
@@ -256,14 +258,14 @@ export class GuestRoom extends Room {
         const trip = now() - m.c;
         this.bestPing = Math.min(this.bestPing * 1.02, 1e6);
         if (Number.isFinite(m.h) && trip >= 0 && trip <= this.bestPing) { this.bestPing = trip; this.offset = m.h + trip / 2 - now(); }
-        if (Array.isArray(m.go) && m.go.every(Number.isFinite)) this.on.go?.(m.go[1], m.go[0]);   // in case the starting signal went astray
+        this.state(m.s);                                    // in case a start or a pause went astray
         break;
       }
       case 'fast': this.fastMessage(this.link, m.d); break;
       case 'lobby': if (Array.isArray(m.players)) { this.players = cleanPlayers(m.players); this.settings = cleanSettings(m.settings); this.racing = Boolean(m.racing); this.on.lobby?.(); } break;
       case 'setup': { const setup = cleanSetup(m.setup); if (setup) this.on.setup?.(setup); break; }
-      case 'go': if (Number.isFinite(m.at)) this.on.go?.(m.at); break;
-      case 'ev': if (Array.isArray(m.list)) this.on.events?.(m.list.filter(e => e && typeof e === 'object')); break;
+      case 'state': this.state(m.s); break;
+      case 'ev': if (Array.isArray(m.list)) this.on.events?.(m.list.filter(e => e && typeof e === 'object'), m.n); break;
       case 'left': this.on.left?.({ id: m.id }); break;
       case 'tolobby': this.on.toLobby?.(); break;
       case 'bye': this.lost('host'); break;
@@ -271,10 +273,13 @@ export class GuestRoom extends Room {
   }
   fastMessage(link, d) { link.quiet = 0; if (Array.isArray(d)) this.on.cars?.(d); }
 
+  // When the race's clock started, and whether anyone has paused it.
+  state(s) { if (Number.isFinite(s?.n) && Number.isFinite(s.at)) this.on.state?.({ n: s.n, at: s.at, by: s.by ? cleanName(s.by) || 'Someone' : null }); }
+
   lost(why = 'link') { if (this.closed) return; this.close(); this.on.lost?.(why); }
   setMe(profile, ready) { this.profile = cleanProfile(profile); this.send({ t: 'me', ...this.profile, ready }); }
   send(message) { if (this.link.conn.open) this.link.conn.send(message); }
   sendCars(list) { this.sendFast(this.link, list); }
-  sendEvents(list) { this.send({ t: 'ev', list }); }
+  sendEvents(list, run) { this.send({ t: 'ev', n: run, list }); }
   leave() { this.send({ t: 'bye' }); this.close(); }
 }

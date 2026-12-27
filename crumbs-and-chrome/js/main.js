@@ -17,6 +17,7 @@ import { settings, saveSettings, recordTime, listFor, shareBoard, blendBoard, lo
 const SEND_EVERY = 50;                    // milliseconds between telling other phones where our cars are
 // The address may carry connection settings used for testing (see net/room.js).
 const keepTestSettings = () => { const all = new URLSearchParams(location.search), kept = new URLSearchParams(); for (const k of ['peer', 'relay', 'via']) if (all.has(k)) kept.set(k, all.get(k)); return kept.size ? `?${kept}` : ''; };
+const RESTART = 3;                        // seconds of countdown after a shared pause
 const NO_HANDS = { steer: 0, go: 0, brake: 0 };
 const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -29,7 +30,6 @@ class Game {
     this.screens = new Screens(this);
     document.body.append(this.hud.root, this.screens.root);
     this.tracks = new Map(); this.race = null; this.room = null; this.playing = false; this.holding = false;
-    this.stage.camera.view = settings.view;
     this.stage.onKnock = (thing, car) => { if (this.playing) this.sound.react({ type: 'knock' }, this.near(car), false); };
     this.listen();
     this.music.play('menu');
@@ -47,7 +47,7 @@ class Game {
     document.body.classList.toggle('touching', matchMedia('(pointer: coarse)').matches);
     addEventListener('resize', () => this.stage.resize(this.stage.limit));
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { this.sound.ctx?.suspend(); if (this.playing && !this.room) this.pause(); }
+      if (document.hidden) { this.sound.ctx?.suspend(); if (this.playing && (!this.room || this.room.isHost)) this.pause(); }
       else { this.sound.ctx?.resume(); this.last = performance.now(); this.stayAwake(); this.room?.comeBack?.(); }
     });
     // Two fingers on the controls must not zoom the page.
@@ -55,8 +55,10 @@ class Game {
     document.addEventListener('dblclick', e => e.preventDefault());
   }
 
-  settingsChanged() { this.sound.setLevels(settings); this.stage.camera.view = settings.view; this.stage.camera.cut(); this.controls.dress(); }
-  switchView() { settings.view = settings.view === 'chase' ? 'above' : 'chase'; saveSettings(); this.stage.camera.view = settings.view; this.stage.camera.cut(); }
+  settingsChanged() { this.sound.setLevels(settings); this.controls.dress(); }
+// Every race starts with the camera following your car. Looking from above lasts until the race ends.
+  setView(view) { this.view = view; this.stage.camera.view = view; this.stage.camera.cut(); }
+  switchView() { this.setView(this.view === 'chase' ? 'above' : 'chase'); }
   track(id) { if (!this.tracks.has(id)) this.tracks.set(id, new Track(trackById(id))); return this.tracks.get(id); }
   get me() { return this.race?.player; }
   get myName() { return settings.name || 'You'; }
@@ -103,7 +105,7 @@ class Game {
     const race = this.race = new Race({ ...setup, track, me: this.room ? this.room.me : 'me', host: !this.room || this.room.isHost });
     this.stage.setCars(race, true);
     this.startGhost(setup, race);
-    this.playing = true; this.holding = false; this.goAt = null;
+    this.playing = true; this.holding = false; this.goAt = null; this.paused = null; this.resuming = null; this.setView('chase');
     this.screens.hide(); this.hud.start(race); this.controls.start(); this.music.play(track.def.tune); this.stayAwake();
   }
 
@@ -123,12 +125,39 @@ class Game {
     this.begin(this.makeSetup(this.choice, [{ id: 'me', name: this.myName, car: settings.car, colour: settings.colour }], next));
   }
 
+  // On your own, pausing just stops the clock. With friends, the host stops it for everybody;
+  // anyone can pause, and anyone can carry on again.
   pause() {
-    if (!this.playing || this.screens.name) return;
-    this.holding = !this.room; this.controls.stop(); this.sound.drive(null, false);
-    this.screens.show('paused', { online: Boolean(this.room) }, { keep: false });
+    if (!this.playing || this.screens.name || this.race.over) return;
+    if (this.room) { if (Number.isFinite(this.goAt)) this.askPause(this.roomName, true); return; }
+    this.holding = true; this.freeze({ online: false });
   }
-  resume(reset) { this.holding = false; this.screens.hide(); this.controls.start(); if (reset) this.controls.wantReset = true; this.last = performance.now(); }
+  resume(reset) {
+    this.resetWhenReady = Boolean(reset);
+    if (this.room) { this.askPause(this.roomName, false); return; }
+    this.holding = false; this.unfreeze();
+  }
+  freeze(data) { this.controls.stop(); this.sound.drive(null, false); this.screens.show('paused', data, { keep: false }); }
+  unfreeze() { this.screens.hide(); this.controls.start(); this.controls.wantReset = this.resetWhenReady; this.resetWhenReady = false; this.last = performance.now(); }
+
+  askPause(who, on) {
+    const { room, race } = this;
+    if (!room.isHost) { room.send({ t: 'pause', on }); return; }
+    if (!this.playing || !Number.isFinite(this.goAt) || race.over || on === Boolean(this.paused)) return;
+    if (on) { this.stoppedAt = race.time; this.setState({ ...this.raceState(), by: who }); }
+    else this.setState({ ...this.raceState(), by: null, at: room.hostNow() + RESTART * 1000 - this.stoppedAt * 1000 });
+    room.send({ t: 'state', s: this.raceState() });
+  }
+  raceState() { return this.playing && this.setup && Number.isFinite(this.goAt) ? { n: this.setup.seed, at: this.goAt, by: this.paused } : null; }
+
+  // The one place where a shared race starts, stops and starts again, the same on every phone.
+  setState({ n, at, by }) {
+    if (!this.playing || !this.setup || n !== this.setup.seed) return;
+    if (this.goAt === Infinity) this.hud.say('', 0);
+    this.goAt = at;
+    if (by && !this.paused) { this.paused = by; this.resuming = null; if (!this.race.over) this.freeze({ online: true, by: by === this.roomName ? 'You' : by }); }
+    else if (!by && this.paused) { this.paused = null; this.resuming = RESTART + 1; if (!this.race.over) this.unfreeze(); }
+  }
 
   quitRace(early) {
     const { room } = this;
@@ -137,7 +166,7 @@ class Game {
     this.toMenu();
   }
   toMenu() {
-    this.playing = false; this.race = null; this.holding = false; this.controls.stop(); this.hud.stop(); this.stage.clearCars(); this.sound.drive(null, false);
+    this.playing = false; this.race = null; this.holding = false; this.paused = null; this.controls.stop(); this.hud.stop(); this.stage.clearCars(); this.sound.drive(null, false);
     this.music.play('menu'); this.preview(this.setup?.track || settings.setup.track);
     this.screens.trail = [['home']];
     if (this.room) this.screens.show('lobby', null, { keep: false }); else this.screens.show('home', null, { keep: false });
@@ -150,15 +179,14 @@ class Game {
       shareBoard, board: b => blendBoard(b),
       lobby: () => { if (['lobby', 'raceSettings'].includes(this.screens.name)) this.screens.draw(); },
       joined: p => { this.sound.notes([660, 880, 1100], 0.08, { gain: 0.2 }); this.arrived = p.id; if (this.screens.name !== 'lobby') this.toast(`${p.name} has joined`); },
-      goAt: () => (this.playing && this.setup && Number.isFinite(this.goAt) ? [this.setup.seed, this.goAt] : null),
+      raceState: () => this.raceState(), askPause: (who, on) => this.askPause(who, on), state: state => this.setState(state),
       trying: () => { this.waitText = 'Trying another way in…'; if (this.screens.name === 'waiting') { this.screens.data.text = this.waitText; this.screens.draw(); } },
       left: player => { if (this.race) { const car = this.race.cars.find(c => c.owner === player.id); if (car && this.playing) this.hud.say(`${car.name} left – a computer driver has taken over`, 2.5); this.race.handOver(player.id); } this.checkLoaded(); },
       loaded: () => this.checkLoaded(),
       ownsCar: (owner, id) => this.race?.cars.some(c => c.id === id && c.owner === owner),
-      events: list => { if (this.race) for (const e of list) this.race.hear(e); },
+      events: (list, run) => { if (this.race?.run === run) for (const e of list) this.race.hear(e); },
       cars: (list, from) => { if (!this.race) return; for (const c of list) if (!from || this.race.cars.some(x => x.id === c?.[0] && x.owner === from)) { const car = this.race.unpack(c); if (car) car.raw = c; } },
       setup: setup => { this.begin(setup); this.goAt = Infinity; this.hud.say('Waiting for everyone…', 20); requestAnimationFrame(() => requestAnimationFrame(() => this.room?.send({ t: 'loaded', n: setup.seed }))); },
-      go: (at, seed) => { if (this.goAt !== Infinity || (seed !== undefined && seed !== this.setup.seed)) return; this.goAt = at; this.hud.say('', 0); },
       toLobby: () => { this.toMenu(); this.room.setMe({ ...settings, name: this.roomName }, false); },
       lost: why => { const { code } = this.room || {}; this.room = null; if (this.playing) this.toMenu(); this.screens.show('friends', why === 'host' ? { error: 'The host has closed the room.' } : { error: 'Lost touch with the host. If they are still going, tap Join to get back in.', code }); },
     };
@@ -214,7 +242,7 @@ class Game {
   sendGo() {
     if (!this.waitFor || !this.room) return;
     clearTimeout(this.patience); this.waitFor = null;
-    this.goAt = this.room.hostNow() + COUNTDOWN * 1000 + 350; this.room.send({ t: 'go', at: this.goAt }); this.hud.say('', 0);
+    this.goAt = this.room.hostNow() + COUNTDOWN * 1000 + 350; this.room.send({ t: 'state', s: this.raceState() }); this.hud.say('', 0);
   }
 
   // ---- running
@@ -239,8 +267,9 @@ class Game {
     if (this.goAt === null) {                                     // on our own: just let time pass
       if (!this.holding) { this.spare = Math.min(this.spare + dt, 0.12); while (this.spare >= STEP) { this.advance(); this.spare -= STEP; } }
       mix = this.spare / STEP;
-    } else if (this.goAt !== Infinity) {                          // with friends: keep to the host's clock
+    } else if (this.goAt !== Infinity && !this.paused) {          // with friends: keep to the host's clock
       const target = (this.room.hostNow() - this.goAt) / 1000;
+      if (this.resuming) this.countBackIn(race.time - target);
       if (target - race.time > 0.6) race.time = target - 0.1;     // this phone was asleep; skip ahead
       for (let n = 0; n < 12 && race.time + STEP <= target; n++) this.advance();
       mix = clamp((target - race.time) / STEP, 0, 1);
@@ -248,10 +277,18 @@ class Game {
     }
     const focus = this.focus();
     this.showGhost(mix);
-    this.stage.drawRace(race, this.holding ? 1 : mix, dt, focus);
+    const still = this.holding || Boolean(this.paused);
+    this.stage.drawRace(race, still ? 1 : mix, dt, focus);
     this.hud.update(this.me, focus);
-    this.sound.drive(this.me || focus, !this.holding && !race.over);
+    this.sound.drive(this.me || focus, !still && !race.over);
     if (race.over && !this.saved) this.finishRace();
+  }
+
+  // 3, 2, 1 after a shared pause, so nobody is caught out.
+  countBackIn(left) {
+    const n = Math.max(0, Math.ceil(left - 0.05));
+    if (n >= this.resuming) return;
+    this.resuming = n; this.hud.shout(n || 'Go!', n ? '' : 'go'); this.sound.react({ type: 'count', n }, 1, true);
   }
 
   advance() {
@@ -278,7 +315,7 @@ class Game {
 
   exchange() {
     const { room, race } = this, now = performance.now();
-    if (race.outbox.length) { room.sendEvents(race.outbox); race.outbox = []; }
+    if (race.outbox.length) { room.sendEvents(race.outbox, race.run); race.outbox = []; }
     if (now - this.sentAt < SEND_EVERY) return;
     this.sentAt = now;
     if (room.isHost) room.sendCars(race.cars.map(c => (race.mine(c) ? race.pack(c) : c.raw)).filter(Boolean));

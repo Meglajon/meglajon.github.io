@@ -206,10 +206,11 @@ export class Screens {
       mine?.rank > 0 && !trial && el('p.centre.good', `That is number ${mine.rank} on the scoreboard for ${setup.laps} lap${setup.laps > 1 ? 's' : ''} here.`), table, el('footer', again));
   }
 
-  paused({ online }) {
-    return el('section.card.small', el('h2.title', online ? 'Still racing' : 'Paused'), online && el('p.centre', 'Your friends carry on while this is open.'),
-      this.button('Carry on', () => this.game.resume(), 'main'), this.button('Put me back on the road', () => { this.game.controls.wantReset = true; this.game.resume(true); }),
-      !online && this.button('Start again', () => this.game.rematch()), this.button('Settings', () => this.show('options')), this.button(settings.view === 'chase' ? 'Watch from above' : 'Watch from behind', () => { this.game.switchView(); this.draw(); }), this.button('Leave the race', () => this.game.quitRace(true)));
+  paused({ online, by }) {
+    return el('section.card.small', el('h2.title', 'Paused'), online && el('p.centre', `${by} paused the race for everyone.`),
+      this.button(online ? 'Carry on, everyone' : 'Carry on', () => this.game.resume(), 'main'), this.button('Put me back on the road', () => this.game.resume(true)),
+      !online && this.button('Start again', () => this.game.rematch()), this.button('Settings', () => this.show('options')),
+      this.button(this.game.view === 'chase' ? 'Watch from above' : 'Follow my car', () => { this.game.switchView(); this.draw(); }), this.button('Leave the race', () => this.game.quitRace(true)));
   }
 
   // ---- scoreboard, help and settings
@@ -238,7 +239,6 @@ export class Screens {
     const save = patch => { Object.assign(settings, patch); saveSettings(); this.game.settingsChanged(); this.draw(); };
     const slide = (label, key) => el('label.slide', el('span', label), el('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(settings[key]), oninput: e => { settings[key] = Number(e.target.value); saveSettings(); this.game.settingsChanged(); } }));
     return el('section.card', this.head('Settings'), slide('Sounds', 'sound'), slide('Music', 'music'),
-      this.pick('Camera', [['chase', 'Behind the car'], ['above', 'Classic, from above']], settings.view, view => save({ view })),
       this.pick('Accelerate', [[false, 'With the slider'], [true, 'By itself']], settings.auto, auto => save({ auto })),
       this.pick('Steering thumb', [[false, 'Left'], [true, 'Right']], settings.lefty, lefty => save({ lefty })),
       this.pick('Buzz on bumps', [[true, 'On'], [false, 'Off']], settings.buzz, buzz => save({ buzz })),

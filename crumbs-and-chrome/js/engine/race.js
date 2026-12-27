@@ -17,6 +17,7 @@ const TIDY_UP = 45;                      // seconds everyone else gets once the 
 export class Race {
   constructor({ track, entries, mode = 'race', laps = 3, target = 3, items = true, level = 'lively', speed = 'flat', seed = 1, me = 'me', host = true }) {
     Object.assign(this, { track, mode, laps, target, items: items && mode !== 'trial', level: LEVELS[level], pace: SPEEDS[speed].pace, me, host });
+    this.run = seed;                     // tells this race's messages from the last one's
     this.random = seeded(seed + (host ? 0 : 7919));
     this.time = -COUNTDOWN;
     this.goAt = 0;                       // cars are held until this moment
@@ -327,11 +328,13 @@ export class Race {
     const r = v => Math.round(v * 100) / 100;
     const flags = (car.air ? 1 : 0) | (car.fallen > 0 ? 2 : 0) | (car.ghost > 0 ? 4 : 0) | (car.item ? 8 : 0);
     return [car.id, r(car.x), r(car.y), r(car.z), r(car.heading), r(car.vx), r(car.vy), r(car.vz), r(car.dist), r(car.steer),
-      flags, r(car.spin), r(car.boost), r(car.bubble), r(this.time), car.item ? ITEM_IDS.indexOf(car.item) : -1, r(car.bestLap)];
+      flags, r(car.spin), r(car.boost), r(car.bubble), r(this.time), car.item ? ITEM_IDS.indexOf(car.item) : -1, r(car.bestLap), this.run];
   }
 
   unpack(list) {
-    if (!Array.isArray(list) || list.length < 17 || !list.every(Number.isFinite)) return null;
+    if (!Array.isArray(list) || list.length < 18 || !list.every(Number.isFinite)) return null;
+    // Straight after a rematch, a phone may still be sending where it was in the last race.
+    if (list[17] !== this.run) return null;
     const car = this.cars.find(c => c.id === list[0]);
     if (!car || this.mine(car) || (car.net && list[14] <= car.net.at)) return null;
     const [, x, y, z, heading, vx, vy, vz, dist, steer, flags, spin, boost, bubble, at, item, bestLap] = list;

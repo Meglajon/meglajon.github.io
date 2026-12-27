@@ -64,6 +64,15 @@ test('two phones agree about where a car is', () => {
   assert.ok(Math.hypot(host.cars[0].x - guest.cars[0].x, host.cars[0].z - guest.cars[0].z) < 0.6);
 });
 
+test('messages left over from the last race cannot freeze a car', () => {
+  const track = new Track(trackById('tiles')), entries = [{ id: 0, name: 'A', car: 'pip', colour: 'red', owner: 'host' }, { id: 1, name: 'B', car: 'dart', colour: 'blue', owner: 'p1' }];
+  const race = (me, host, seed) => new Race({ track, entries, me, host, items: false, seed });
+  const old = run(race('p1', false, 1), r => r.time > 60), mine = race('host', true, 2), theirs = race('p1', false, 2);
+  assert.equal(mine.unpack(old.pack(old.cars[1])), null);
+  run(theirs, r => r.time > 1); theirs.cars[1].x += 3;
+  assert.ok(mine.unpack(theirs.pack(theirs.cars[1])));
+});
+
 test('hazards depend only on the clock', () => {
   for (const def of TRACKS) for (const h of def.hazards) assert.deepEqual(hazardAt(h, 12.34), hazardAt(structuredClone({ ...h, track: undefined }), 12.34));
 });
