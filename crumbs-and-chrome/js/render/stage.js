@@ -3,6 +3,7 @@ import { Kit, THREE, makeMaterials } from './kit.js';
 import { World } from './world.js';
 import { Effects } from './effects.js';
 import { Camera } from './camera.js';
+import { Guide } from './guide.js';
 import { buildCar, freeCar } from './carmesh.js';
 import { nameTag } from './textures.js';
 import { colourById } from '../data/cars.js';
@@ -28,7 +29,7 @@ export class Stage {
     this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.06;
     this.scene.add(this.fill, this.sun, this.sun.target);
     this.effects = new Effects(this.scene, this.materials);
-    this.camera = new Camera();
+    this.camera = new Camera(); this.guide = new Guide(this.scene);
     this.models = new Map();
     this.buildGarage();
     this.quality = 1; this.slowFor = 0; this.clock = 0;
@@ -100,7 +101,7 @@ export class Stage {
       this.scene.remove(holder); freeCar(mesh);
       const { tag, bubble } = holder.userData; tag?.material.map.dispose(); tag?.material.dispose(); bubble.geometry.dispose(); bubble.material.dispose();
     }
-    this.models.clear(); this.setGhost(null);
+    this.models.clear(); this.setGhost(null); this.guide.hide();
   }
 
   // The see-through car in a time trial.
@@ -137,6 +138,7 @@ export class Stage {
       if (car === focus) watched = { car, x, y, z, heading };
     }
     if (watched) { this.camera.follow(watched.car, watched.x, watched.y, watched.z, watched.heading, dt, this.tall); this.light(this.camera.at.x, this.camera.at.z); }
+    if (watched?.car.owner === race.me) this.guide.update(watched.car, race.track, watched.x, watched.y, watched.z, watched.heading, dt); else this.guide.hide();
     this.world.knockLoose(race.cars, Math.min(dt, 0.04), this.onKnock);
     this.world.update(this.clock, dt, race);
     this.effects.update(race, dt);
@@ -169,7 +171,7 @@ export class Stage {
       if (event.type === 'bump') this.camera.shake = Math.min(1, this.camera.shake + event.hard * 0.05);
       if (event.type === 'land') this.camera.shake = Math.min(1, event.hard * 0.05);
       if (event.type === 'hit' && !event.saved) this.camera.shake = 1;
-      if (event.type === 'back') this.camera.cut();
+      if (event.type === 'back') { this.camera.cut(); this.guide.returned(); }
     }
     if (event.type === 'round') this.camera.cut();
   }

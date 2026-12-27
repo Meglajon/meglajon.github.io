@@ -5,9 +5,11 @@ import { clamp } from '../engine/maths.js';
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'go', KeyW: 'go', ArrowDown: 'brake', KeyS: 'brake', Space: 'use', Enter: 'use', KeyE: 'use', KeyR: 'reset' };
 
 // A pad with a knob that slides along one direction. `moved` gets -1 to 1 from the middle.
-function slidePad(pad, knob, along, moved) {
+// `zone` is the much bigger, unseen area that listens for the thumb: only the direction that
+// matters is measured, so a thumb that lands above, below or beside the pad works just as well.
+function slidePad(zone, pad, knob, along, moved) {
   let finger = null;
-  const reach = 0.34;
+  const reach = 0.3;
   const move = e => {
     const box = pad.getBoundingClientRect(), long = along === 'x' ? box.width : box.height, from = along === 'x' ? e.clientX - box.left : e.clientY - box.top;
     const v = clamp((from - long / 2) / (long * reach), -1, 1);
@@ -15,9 +17,9 @@ function slidePad(pad, knob, along, moved) {
     moved(v);
   };
   pad.letGo = () => { finger = null; knob.style.transform = ''; pad.classList.remove('on'); moved(0); };
-  pad.addEventListener('pointerdown', e => { finger = e.pointerId; pad.setPointerCapture(finger); pad.classList.add('on'); move(e); e.preventDefault(); });
-  pad.addEventListener('pointermove', e => { if (e.pointerId === finger) move(e); });
-  for (const type of ['pointerup', 'pointercancel']) pad.addEventListener(type, e => { if (e.pointerId === finger) pad.letGo(); });
+  zone.addEventListener('pointerdown', e => { finger = e.pointerId; zone.setPointerCapture(finger); pad.classList.add('on'); move(e); e.preventDefault(); });
+  zone.addEventListener('pointermove', e => { if (e.pointerId === finger) move(e); });
+  for (const type of ['pointerup', 'pointercancel']) zone.addEventListener(type, e => { if (e.pointerId === finger) pad.letGo(); });
 }
 
 export class Controls {
@@ -45,11 +47,12 @@ export class Controls {
     this.lever = el('i');
     this.slider = el('div.drive', { 'aria-hidden': 'true' }, el('b', 'Go'), this.lever, el('b', 'Back'));
     this.item = el('button.item', { 'aria-label': 'Use pick-up' });
-    this.root = el('div.touch', this.pad, this.slider, this.item);
+    const steerZone = el('div.zone.steering', this.pad), driveZone = el('div.zone.driving', this.slider);
+    this.root = el('div.touch', steerZone, driveZone, this.item);
     // Both pads follow your thumb: slide either way from the middle, let go and they spring back.
     // The first and last little bit of travel are ignored so it is easy to hold still or hold flat.
-    slidePad(this.pad, this.knob, 'x', v => { this.touch.steer = Math.sign(v) * clamp((Math.abs(v) - 0.08) / 0.92, 0, 1) ** 1.5; });
-    slidePad(this.slider, this.lever, 'y', v => {
+    slidePad(steerZone, this.pad, this.knob, 'x', v => { this.touch.steer = Math.sign(v) * clamp((Math.abs(v) - 0.08) / 0.92, 0, 1) ** 1.5; });
+    slidePad(driveZone, this.slider, this.lever, 'y', v => {
       const size = clamp((Math.abs(v) - 0.12) / 0.7, 0, 1);
       this.touch.go = v < 0 ? size : 0; this.touch.brake = v > 0 ? size : 0;
       this.slider.classList.toggle('go', this.touch.go > 0); this.slider.classList.toggle('stop', this.touch.brake > 0);
