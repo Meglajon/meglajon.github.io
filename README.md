@@ -14,8 +14,8 @@ Everything is in `index.html`. Near the top of the `<script>` part there's a lis
 * `image` is a picture in the `images` folder, 800 × 450 pixels. Leave it out and the card
   shows the first letter of the name instead.
 
-Living Room Grand Prix, Crumbs & Chrome, Clodhopper and The Last Sprout are kept inside this
-repository, in the `living-room-grand-prix`, `crumbs-and-chrome`, `clodhopper` and `the-last-sprout`
+Uncle Jumps, Crumbs & Chrome, Clodhopper and The Last Sprout are kept inside this
+repository, in the `uncle-jumps`, `crumbs-and-chrome`, `clodhopper` and `the-last-sprout`
 folders, so they have no `repo` line. Each has its own README explaining
 how the code is laid out.
 
