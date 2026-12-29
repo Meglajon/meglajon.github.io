@@ -14,8 +14,8 @@ Everything is in `index.html`. Near the top of the `<script>` part there's a lis
 * `image` is a picture in the `images` folder, 800 × 450 pixels. Leave it out and the card
   shows the first letter of the name instead.
 
-Uncle Jumps, Crumbs & Chrome, Clodhopper and The Last Sprout are kept inside this
-repository, in the `uncle-jumps`, `crumbs-and-chrome`, `clodhopper` and `the-last-sprout`
+Uncle Jumps, Crumbs & Chrome, Clodhopper, The Last Sprout and Hot Shoe are kept inside this
+repository, in the `uncle-jumps`, `crumbs-and-chrome`, `clodhopper`, `the-last-sprout` and `hot-shoe`
 folders, so they have no `repo` line. Each has its own README explaining
 how the code is laid out.
 

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hot Shoe light meter</title>
+<meta name="description" content="A light meter for your phone that shows every setting to use on a Canon EOS 5D Mark II with the 24-105mm f/4L, and which button changes it.">
+<meta name="theme-color" content="#101213">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<h1 class="sr">Hot Shoe: a light meter and settings guide for the EOS 5D Mark II</h1>
+<div id="app">
+  <header>
+    <div id="shots" role="group" aria-label="What are you photographing?"></div>
+    <div id="support" role="group" aria-label="How is the camera held?">
+      <button data-v="hand">Hand-held</button><button data-v="tripod">Tripod</button>
+    </div>
+    <button id="menu" aria-label="Meter settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+  </header>
+
+  <section id="meter" aria-label="Light meter">
+    <div id="finder">
+      <video id="video" playsinline muted></video>
+      <div id="level" hidden><i></i><b></b></div>
+      <div id="spot" hidden></div>
+      <div id="idle">
+        <p id="idleText">Measure the light with this phone's camera</p>
+        <button id="start" class="go">Start the meter</button>
+        <label id="snap" class="go" hidden>Measure with a photo<input type="file" accept="image/*" capture="environment"></label>
+        <label class="by">or judge it by eye<select id="eye"></select></label>
+      </div>
+    </div>
+    <div id="read">
+      <div><strong id="light"></strong><span id="ev"></span></div>
+      <button id="hold" aria-pressed="false">Hold</button>
+    </div>
+    <div id="say"><p id="sayMain" aria-live="polite"></p><p id="sayMore"></p></div>
+  </section>
+
+  <section id="screen" aria-label="Camera settings"></section>
+  <section id="lens" aria-label="Lens settings"></section>
+</div>
+
+<dialog id="sheet" aria-labelledby="shName"></dialog>
+<dialog id="prefs" aria-label="Meter settings"></dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
