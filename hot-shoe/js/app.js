@@ -1,6 +1,7 @@
 import { solve, shakeLimit, fmtAv, fmtTv, fmtSv, fNumber, describe, depthOfField, evOfDials, clamp, AV_MIN, AV_MAX, TV_MIN, TV_MAX, SV_MAX } from "./exposure.js";
 import { SHOTS, OPTIONS, LIGHTS } from "./shots.js";
-import { SETTINGS, backScreenSteps, dialText } from "./guide.js";
+import { SETTINGS, VIDEO_SWAP, backScreenSteps, dialText } from "./guide.js";
+import { startGuide } from "./guideview.js";
 import { drawView } from "./diagrams.js";
 import { Meter } from "./meter.js";
 
@@ -29,31 +30,34 @@ function work() {
   const focal = S.focal ?? p.focal, dist = S.dist ?? p.dist, is = pick("is", tripod ? "OFF" : "ON");
   const slowest = tripod ? p.freeze : Math.max(p.freeze, shakeLimit(focal, is === "ON"));
   const comp = S.ec ?? p.comp ?? 0;
-  const r = solve({ ev: S.ev, comp, p, slowest, lock: S.lock });
-  const mode = pick("mode", S.spot || (S.lock.tv !== undefined && S.lock.av !== undefined) ? "M" : S.lock.tv !== undefined ? "Tv" : p.mode);
+  const lock = p.fixTv !== undefined && S.lock.tv === undefined ? { ...S.lock, tv: p.fixTv } : S.lock;
+  const r = solve({ ev: S.ev, comp, p, slowest, lock });
+  const mode = pick("mode", p.video ? "M" : S.spot || (S.lock.tv !== undefined && S.lock.av !== undefined) ? "M" : S.lock.tv !== undefined ? "Tv" : p.mode);
   const rec = {
     mode, tv: fmtTv(r.tv), av: fmtAv(r.av), sv: fmtSv(r.sv), ec: fmtEc(comp), fec: "0",
     af: p.af, point: p.point, metering: "Evaluative", drive: p.drive,
-    wb: shot.id === "landscape" ? (S.ev >= 13.5 ? "Daylight" : S.ev >= 11.3 ? "Cloudy" : "Auto") : "Auto",
+    wb: shot.id === "landscape" || p.video ? (S.ev >= 13.5 ? "Daylight" : S.ev >= 11.3 ? "Cloudy" : "Auto") : "Auto",
     style: p.style, quality: p.quality || "RAW + L",
     mirror: tripod && p.mirror && r.tv >= -6 && r.tv <= 21 ? "On" : "Off", lenr: r.tv <= 0 ? "Auto" : "Off",
-    lensAf: p.lensAf || "AF", is, zoom: `${focal} mm`, dist: `${dist} m`,
+    lensAf: p.lensAf || "AF", movie: p.movie || "Stills only", size: p.size || "1080, 25 fps", sound: p.sound || "Auto", is, zoom: `${focal} mm`, dist: `${dist} m`,
   };
   const v = Object.fromEntries(Object.entries(rec).map(([k, x]) => [k, S.set[k] ?? x]));
-  const skip = { tv: ["Av", "P"].includes(v.mode), av: ["Tv", "P"].includes(v.mode), ec: v.mode === "M", fec: true, dist: true };
-  now = { shot, p, tripod, r, v, focal, dist, slowest, comp, skip, dof: depthOfField(focal, fNumber(r.av), dist) };
+  const skip = { tv: ["Av", "P"].includes(v.mode), av: ["Tv", "P"].includes(v.mode), ec: v.mode === "M", fec: true, dist: true, ...(p.video ? { point: true, mirror: true, lenr: true } : {}) };
+  now = { video: !!p.video, shot, p, tripod, r, v, focal, dist, slowest, comp, skip, dof: depthOfField(focal, fNumber(r.av), dist) };
   return now;
 }
 const ORDER = ["mode", "sv", "av", "tv", "ec", "af", "point", "drive", "metering", "wb", "style", "quality", "mirror", "lenr", "zoom", "is", "lensAf"];
-const todo = () => ORDER.filter(k => !now.skip[k] && S.done[k] !== now.v[k]);
+const VIDEO_ORDER = ["mode", "movie", "size", "sound", "sv", "av", "tv", "ec", "af", "wb", "style", "zoom", "is", "lensAf"];
+const order = () => now.video ? VIDEO_ORDER : ORDER, real = k => now.video && VIDEO_SWAP[k] || k;
+const todo = () => order().filter(k => !now.skip[k] && S.done[k] !== now.v[k]);
 
 /* The reason behind a value, in a sentence */
 function why(k) {
   const { p, shot, tripod, v, r } = now, w = shot.why;
   if (tripod && w[k + "T"]) return w[k + "T"];
-  if (k === "mode") return S.spot ? "You're measuring one spot, and M stops the camera changing its mind about it."
+  if (k === "mode" && !(w.mode && v.mode === "M")) return S.spot ? "You're measuring one spot, and M stops the camera changing its mind about it."
     : { Av: "You choose the aperture, the camera matches the shutter.", Tv: "You choose the shutter, the camera matches the aperture.", M: "Both stay where you put them.", P: "The camera picks both." }[v.mode];
-  if (k === "sv") return r.sv === 0 ? "ISO 100 gives the cleanest picture, and there's enough light for it." : r.sv >= 15 ? "It's dark, so this is a grainy setting. A grainy picture still beats a blurred one." : "Just high enough to keep the shutter fast.";
+  if (k === "sv" && !w.sv) return r.sv === 0 ? "ISO 100 gives the cleanest picture, and there's enough light for it." : r.sv >= 15 ? "It's dark, so this is a grainy setting. A grainy picture still beats a blurred one." : "Just high enough to keep the shutter fast.";
   if (k === "ec" && !w.ec) return "Snow, sand or a white dress? Go to +1. A black dog or a dark stage? Go to \u22121.";
   if (k === "tv" && S.support === "hand" && now.slowest > p.freeze) return `Slower than ${fmtTv(now.slowest)} risks camera shake at ${now.focal} mm.`;
   if (w[k]) return w[k];
@@ -63,13 +67,14 @@ function why(k) {
     mirror: v.mirror === "On" ? "At these speeds the mirror's slap can blur the picture." : "Only helps on a tripod, between about 1/125 and 4 seconds.",
     lenr: v.lenr === "Off" ? "Only matters at 1 second or longer." : "Cleans up the speckles that long pictures collect.",
     lensAf: "The camera focuses for you.", is: v.is === "ON" ? "Steadies your hands by up to three stops. It can't freeze a moving subject." : "It isn't needed on a tripod, and it saves battery.",
-    fec: "Leave it at 0.", dist: "Used to work out how much will be sharp." }[k] || "";
+    movie: "Turns on video, and lets M mode control the brightness.", size: "Full HD, at the frame rate that suits UK lights and TVs.", sound: "Adjusts itself, which is safest when things change quickly.", fec: "Leave it at 0.", dist: "Used to work out how much will be sharp." }[k] || "";
 }
 
 /* The most useful thing to say right now */
 function advice() {
   const { r, p, shot, tripod, slowest, dof } = now, fixed = ["av", "tv", "sv"].some(k => S.lock[k] !== undefined), live = S.source !== "eye";
   if (live && S.read?.limit === "dark") return ["Darker than this phone can measure. Take a test picture.", 1];
+  if (now.video) { const over = (r.av - p.av + r.off) / 3; if (S.lock.av === undefined && over >= 1.6) return [`Very bright for video. An ND${2 ** Math.round(over)} filter lets you stay at ${fmtAv(p.av)}.`, 1]; }
   if (r.off < 0) return [`Too dark by ${stops(r.off / 3)}. ${fixed ? "Free up a setting you fixed, or add light." : "Add some light."}`, 1];
   if (r.off > 0) return [`Too bright by ${stops(r.off / 3)}. Close the aperture or lower the ISO.`, 1];
   if (r.slow) return [tripod || slowest === p.freeze ? `${fmtTv(r.tv)} may blur movement. You want ${fmtTv(slowest)}, so find more light.` : `${fmtTv(r.tv)} is slow to hold by hand. Lean on something, or use a tripod.`, 1];
@@ -79,13 +84,16 @@ function advice() {
   return [shot.tips[0], 0];
 }
 
+/* ---------------- the second screen: every button and menu */
+const guide = startGuide({ S, keep, now: () => now, el, rich, openSheet: k => openSheet(real(k)), onclose: () => draw() });
+
 /* ---------------- drawing the screen */
 const CELLS = [["mode", "big s2"], ["tv", "big s4"], ["av", "big"], ["sv", "big"], ["ec", "s5 wide"], ["fec", "s2"], ["wb", "s2"], ["style", ""],
   ["af", ""], ["point", ""], ["metering", ""], ["drive", ""], ["quality", ""], ["mirror", ""], ["lenr", ""]];
 const cell = {};
 function button(k, cls, into) {
   const b = el("button", { className: `c ${cls}` }), name = el("small", { textContent: SETTINGS[k].short }), val = el("b");
-  b.append(name, val); b.onclick = () => openSheet(k); into.append(b); cell[k] = { b, val, cls };
+  b.append(name, val); b.onclick = () => openSheet(real(k)); into.append(b); cell[k] = { b, val, cls };
 }
 for (const [k, c] of CELLS) button(k, c, $("screen"));
 const walk = el("button", { id: "walk" }); walk.onclick = () => { const t = todo(); openSheet(t[0] || "mode", true); }; $("screen").append(walk);
@@ -102,7 +110,8 @@ function put(k, html, state) {
 }
 function draw() {
   const { v, skip, focal, dof, dist } = work();
-  for (const k of Object.keys(cell)) {
+  for (const c of Object.keys(cell)) {
+    const k = real(c); if (k !== c || VIDEO_SWAP[c]) cell[c].b.firstChild.textContent = SETTINGS[k].short;
     const mine = k in S.set || S.lock[k] !== undefined || (k === "ec" && S.ec !== null) || (k === "zoom" && S.focal) || (k === "dist" && S.dist);
     const st = [mine ? "mine" : "", skip[k] ? "" : S.done[k] === v[k] ? "ok" : S.done[k] !== undefined ? "todo" : "", (k === "tv" || k === "av") && skip[k] ? "auto" : ""].join(" ");
     let h = v[k];
@@ -113,13 +122,13 @@ function draw() {
     if (k === "zoom") h = `<span class="zoom">${[24, 35, 50, 70, 105].map(f => `<span class="${f === focal ? "on" : ""}">${f}</span>`).join("")}</span>`;
     if (k === "zoom" && ![24, 35, 50, 70, 105].includes(focal)) h = `<span class="zoom">${[24, 35, 50, 70, 105].concat(focal).sort((a, b) => a - b).map(f => `<span class="${f === focal ? "on" : ""}">${f}</span>`).join("")}</span>`;
     if (k === "dist") h = sharp(dof);
-    put(k, h, st);
-    cell[k].b.setAttribute("aria-label", `${SETTINGS[k].name}: ${k === "dist" ? `${dist} metres, sharp ${sharp(dof)}` : v[k]}. How to change it`);
+    put(c, h, st);
+    cell[c].b.setAttribute("aria-label", `${SETTINGS[k].name}: ${k === "dist" ? `${dist} metres, sharp ${sharp(dof)}` : v[k]}. How to change it`);
   }
-  cell.dist.b.firstChild.textContent = `${dist} m away, ${sharp(dof).includes("deep") ? "only just sharp" : "sharp from"}`;
+  cell.dist.b.firstChild.textContent = `${dist} m away, ${sharp(dof).includes("deep") ? "in focus" : "sharp from"}`;
   const left = todo(), fresh = !Object.keys(S.done).length;
   walk.className = left.length ? "" : "done";
-  walk.innerHTML = !left.length ? "All set<span>Take the picture</span>" : fresh ? "Set up camera<span>step by step</span>" : `${left.length} to change<span>show me how</span>`;
+  walk.innerHTML = !left.length ? `All set<span>${now.video ? "SET starts filming" : "Take the picture"}</span>` : fresh ? "Set up camera<span>step by step</span>" : `${left.length} to change<span>show me how</span>`;
 
   for (const b of $("shots").children) press(b, b.dataset.v === S.shot);
   for (const b of $("support").children) press(b, b.dataset.v === S.support);
@@ -128,7 +137,7 @@ function draw() {
   press($("hold"), S.held); $("hold").textContent = S.held ? "Held" : "Hold"; $("hold").hidden = S.source === "eye";
   const [text, warn] = advice(), more = now.shot.tips.filter(t => t !== text)[0] || "";
   if ($("sayMain").textContent !== text) $("sayMain").textContent = text; if ($("sayMore").textContent !== more) $("sayMore").textContent = more; $("sayMain").className = warn ? "warn" : "";
-  theme(); frame();
+  theme(); if (!document.body.classList.contains("guide")) frame(); guide.refresh();
 }
 /* "2.9 to 3.1 m", or centimetres when it's very thin */
 function sharp({ near, far }) {
@@ -230,13 +239,13 @@ function startLevel() {
 
 /* ---------------- how to change one setting */
 let walking = false;
-const rich = t => t.split("*").map((x, i) => i % 2 ? el("em", { textContent: x }) : x);
+function rich(t) { return t.split("*").map((x, i) => i % 2 ? el("em", { textContent: x }) : x); }
 function openSheet(k, w = false) { walking = w; sheet(k); if (!$("sheet").open) $("sheet").showModal(); }
 function sheet(k) {
   work();
   const { v, skip } = now, d = SETTINGS[k], val = v[k], box = $("sheet"), at = box.querySelector(".body")?.scrollTop, same = box.dataset.k === k;
-  let how = d.steps(val, { mode: v.mode });
-  const useBack = d.qc && !how.auto && S.route === "back"; if (useBack) how = backScreenSteps(k, val);
+  let how = d.steps(val, { mode: v.mode, video: now.video }), quick = d.qc && !how.auto && !now.video;
+  const useBack = quick && S.route === "back"; if (useBack) how = backScreenSteps(k, val);
   const marks = how.steps.map((s, i) => ({ ...s, n: i + 1 })).filter(s => s.p);
   const shown = k === "tv" ? dialText(val) : k === "av" ? val.slice(2) : val;
   const extra = { mode: v.mode, lensAf: v.lensAf, is: v.is, zoom: now.focal };
@@ -245,7 +254,7 @@ function sheet(k) {
   else pic.append(drawView(how.view, marks, how.view === "top" ? shown : useBack ? shown : "", useBack ? d.name : "", extra));
 
   const body = el("div", { className: "body" });
-  const route = d.qc && !how.auto ? el("div", { className: "route" }, ...[["buttons", "Buttons"], ["back", "Back screen"]].map(([r, t]) => { const b = el("button", { textContent: t }); press(b, S.route === r); b.onclick = () => { S.route = r; keep(); sheet(k); }; return b; })) : "";
+  const route = quick ? el("div", { className: "route" }, ...[["buttons", "Buttons"], ["back", "Back screen"]].map(([r, t]) => { const b = el("button", { textContent: t }); press(b, S.route === r); b.onclick = () => { S.route = r; keep(); sheet(k); }; return b; })) : "";
   body.append(el("ol", { className: "steps" }, ...how.steps.map(s => el("li", {}, el("div", {}, ...rich(s.t))))));
   body.append(el("p", { className: "why" }, el("b", { textContent: k === "dist" ? "" : `Why ${val}? ` }), why(k)));
   if (how.note) body.append(el("p", { className: "note", textContent: how.note }));
@@ -256,7 +265,7 @@ function sheet(k) {
     if (!skip[k]) S.done[k] = val; keep(); draw();
     if (!walking || skip[k]) return box.close();
     const rest = todo(); if (!rest.length) return finish();
-    sheet(rest.find(x => ORDER.indexOf(x) > ORDER.indexOf(k)) || rest[0]);
+    sheet(rest.find(x => order().indexOf(x) > order().indexOf(k)) || rest[0]);
   };
   const foot = el("div", { className: "foot" }, el("span", { textContent: walking && left.length ? `${left.length} more after this` : "" }));
   if (walking && left.length) { const all = el("button", { className: "plain", textContent: "Already set" }); all.onclick = () => { for (const x of todo()) S.done[x] = now.v[x]; keep(); draw(); finish(); }; all.textContent = "They're all set"; foot.append(all); }
@@ -268,7 +277,7 @@ function sheet(k) {
 function finish() {
   const { v, shot } = now, box = $("sheet"), b = el("button", { className: "go", textContent: "Back to the meter" }); b.onclick = () => box.close();
   box.dataset.k = "";
-  box.replaceChildren(el("div", { className: "end" }, el("h2", { textContent: "Take the picture" }), el("output", { textContent: `${v.tv}  \u00B7  ${v.av}  \u00B7  ISO ${v.sv}` }), el("p", { textContent: shot.tips[0] }), b));
+  box.replaceChildren(el("div", { className: "end" }, el("h2", { textContent: now.video ? "Press SET to film" : "Take the picture" }), el("output", { textContent: `${v.tv}  \u00B7  ${v.av}  \u00B7  ISO ${v.sv}` }), el("p", { textContent: shot.tips[0] }), b));
 }
 $("sheet").addEventListener("close", () => { walking = false; draw(); });
 $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) $("sheet").close(); });
@@ -288,7 +297,7 @@ function picker(k) {
   else if (k === "dist") { const D = [0.45, 0.5, 0.7, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8, 10, 15, 20, 30, 50], i = D.reduce((a, x, j) => Math.abs(x - now.dist) < Math.abs(D[a] - now.dist) ? j : a, 0), to = j => { S.dist = D[clamp(j, 0, D.length - 1)]; redo(); };
     step(`Sharp: ${sharp(now.dof)}`, `${now.dist} m`, () => to(i - 1), () => to(i + 1), () => { S.dist = null; redo(); }, S.dist !== null); }
   else {
-    const list = k === "zoom" ? [24, 28, 35, 50, 70, 85, 105].map(f => `${f} mm`) : OPTIONS[k]; if (!list) return "";
+    const list = k === "zoom" ? [24, 28, 35, 50, 70, 85, 105].map(f => `${f} mm`) : now.video && k === "af" ? OPTIONS.liveAf : OPTIONS[k]; if (!list) return "";
     const set = o => { if (k === "zoom") S.focal = parseInt(o) === now.p.focal ? null : parseInt(o); else { delete S.set[k]; work(); if (now.v[k] !== o) S.set[k] = o; } redo(); };
     box.append(el("span", { textContent: "Want something else?" }), ...list.map(o => { const b = el("button", { textContent: o }); press(b, o === v[k]); b.onclick = () => set(o); return b; }));
   }

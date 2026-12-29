@@ -18,9 +18,17 @@ Also:
 * The picture shows what the lens would see at that zoom, and only that part is measured.
 * Tap the picture to measure one spot, such as a face with light behind it. Tap it again to go back.
 * **Hold** freezes the reading.
+* **Video** holds the shutter at 1/50 and works out the rest, and tells you when an ND filter would help.
 * If the phone is in the way of the top buttons, choose **Back screen** for a way round it.
 * The screen turns light in bright sun. The white line in the picture is a spirit level.
 * To keep it on the phone, use Chrome's menu and **Add to Home screen**. It then works with no signal.
+
+## Buttons and menus
+
+The second screen covers every button, dial, socket and menu item: what it does, its choices and how to get
+to it. **Best settings** lists the menu settings worth changing for the kind of picture you've picked, with a
+tick box for each, and the ones to set once and forget. Change the kind of picture at the top and the advice
+changes with it.
 
 ## Match it to the camera first
 
@@ -40,6 +48,9 @@ do this (iPhones, for example) can measure from a photo instead, or you can pick
 | --- | --- |
 | `js/shots.js` | The recipe for each kind of picture. Change the numbers here to suit you |
 | `js/guide.js` | What to press for each setting |
+| `js/menus.js` | Every menu item, its choices and what to use for each kind of picture |
+| `js/controls.js` | What every button, switch and socket does |
+| `js/guideview.js` | The Buttons and menus screen |
 | `js/exposure.js` | The exposure and depth of field sums |
 | `js/meter.js` | Reading light from the phone's camera |
 | `js/diagrams.js` | The drawings of the camera and lens |

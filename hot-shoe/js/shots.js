@@ -63,6 +63,17 @@ export const SHOTS = [
     why: { av: "f/5.6 is sharp and forgiving if your focus is slightly out.", tv: "1/125 copes with people walking about.",
       zoom: "50 mm looks about the way your eyes see it.", point: "Half-press on the subject, then recompose." },
     tips: ["Not sure what's coming? Leave the camera like this."] },
+
+  /* fixTv holds the shutter still (17 = 1/50) and lets the aperture and ISO follow the light */
+  { id: "video", name: "Video", video: true, mode: "M", av: 15, avMin: 12, freeze: 17, fixTv: 17, soft: 9, hard: 18, focal: 35, dist: 3,
+    af: "Live mode", point: "Centre", drive: "Single", style: "Standard", movie: "Stills+movie", size: "1080, 25 fps", sound: "Auto",
+    tripod: { sound: "Manual", lensAf: "MF" },
+    why: { mode: "M stops the brightness jumping about while you film.", av: "f/5.6 blurs the background a little and forgives small focus errors.",
+      tv: "Twice the frame rate looks natural: 1/50 for 25 frames a second. Faster looks jerky.", sv: "In M, ISO is what fine-tunes the brightness. Avoid Auto, because it can shift while you film.",
+      wb: "Pick one and keep it. Auto can change colour halfway through a clip.", style: "Good straight from the camera. Use Neutral if you'll adjust the colours afterwards.",
+      af: "Focus first, then film. Live mode is accurate but slow.", zoom: "35 to 50 mm hides wobble best. Set it before you start.",
+      lensAfT: "Focus with AF-ON, then slide to MF so that it can't hunt while you film.", is: "Smooths hand-held shots.", soundT: "Steadier for talking or music. Loud parts should reach about 12 on the meter." },
+    tips: ["Hold each shot for at least 10 seconds.", "Press SET to start, and again to stop."] },
 ];
 
 /* What can be chosen for each setting, in the camera's own order */
@@ -79,6 +90,10 @@ export const OPTIONS = {
   lenr: ["Off", "Auto", "On"],
   lensAf: ["AF", "MF"],
   is: ["ON", "OFF"],
+  movie: ["Stills+movie", "Stills only"],
+  size: ["1080, 25 fps", "480, 25 fps"],
+  sound: ["Auto", "Manual", "Disable"],
+  liveAf: ["Live mode", "Face mode", "Quick mode"],
 };
 
 /* Light by eye, for when the phone's camera can't be used */

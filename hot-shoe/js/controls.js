@@ -1,0 +1,51 @@
+/* Every button, dial, switch and socket: what it does, and when it helps.
+   use: { all, portrait, video, ... } is the advice for a kind of picture; "key" shots list it under "Buttons to know". */
+export const PLACES = [
+  { id: "top", name: "Top", parts: [
+    ["modeDial", "Mode dial", "Chooses how much the camera decides. Av: you set the aperture. Tv: you set the shutter. M: you set both. P: it sets both, and you can shift them. B: the shutter stays open while you hold it. C1 to C3: your saved set-ups. CA and the green square: fully automatic.", { all: "See Mode on the meter screen for which to use." }],
+    ["shutter", "Shutter button", "Half-press to focus and measure the light. Press fully to take the picture.", { all: "Squeeze it gently. Stabbing at it shakes the camera.", wildlife: "Keep it half-pressed so that focus keeps following.", action: "Start half-pressing before the action arrives.", video: "A full press takes a photo and interrupts the video for about a second." }, ["wildlife", "action", "video"]],
+    ["mainDial", "Main dial", "The ribbed wheel behind the shutter button. Changes the main setting: aperture in Av, shutter in Tv and M. Also moves between menu tabs, and skips through pictures.", { all: "The one you'll use most." }],
+    ["metering", "Metering\u00B7WB button", "Press, then turn the Main dial for the metering mode or the Quick Control dial for white balance.", { all: "White balance matters most for JPEGs.", video: "Set white balance before filming, so that the colour doesn't drift." }, ["video"]],
+    ["afdrive", "AF\u00B7DRIVE button", "Press, then turn the Main dial for the AF mode or the Quick Control dial for single, continuous or the timers.", { all: "Go back to One-Shot and Single when you've finished with something fast.", video: "In Live View, it changes between Live, Face and Quick focusing." }],
+    ["iso", "ISO\u00B7flash button", "Press, then turn the Main dial for ISO or the Quick Control dial for flash compensation.", { all: "The first thing to change when the light drops.", night: "You'll use this one a lot." }, ["night"]],
+    ["lamp", "Light button", "Lights up the top screen for a few seconds.", { all: "For the dark.", night: "Press it to read the top screen." }, ["night"]],
+    ["topLcd", "Top screen", "Shows shutter, aperture, ISO, focus, drive, metering, white balance and battery.", { all: "Your phone may cover it. Press INFO to see the same on the back." }],
+    ["shoe", "Hot shoe", "Holds a flash, a spirit level or your phone.", { all: "Take the phone off before you fit a flash." }],
+  ] },
+  { id: "back", name: "Back", parts: [
+    ["liveview", "Live View button", "Shows what the lens sees on the back screen. Press again to stop.", { all: "Good for exact focusing. Uses more battery.", landscape: "Turn it on, press the magnify button twice for 10x, and focus by hand. The sharpest way there is.", closeup: "Turn it on, magnify to 10x and focus by hand.", night: "Magnify a distant light to 10x and focus by hand.", video: "Press it before filming. Video only works in Live View." }, ["landscape", "closeup", "night", "video"]],
+    ["menu", "MENU button", "Opens and closes the menus. Main dial changes tab, Quick Control dial moves down, SET chooses.", { all: "Every menu item is explained in this guide." }],
+    ["style", "Picture Style button", "Opens the list of colour styles.", { all: "Affects JPEGs and video, not RAW files." }],
+    ["info", "INFO button", "Shows the camera's settings while shooting. When looking at a picture, press it again for the histogram and details.", { all: "The easy way to see your settings with the phone on top.", landscape: "Check the histogram: bunched against the right edge means the sky is too bright.", video: "In M mode it shows the histogram before you film." }, ["landscape", "video"]],
+    ["play", "Playback button", "Shows your pictures. Quick Control dial for next and previous, Main dial to skip.", { all: "Magnify to check sharpness, not just the whole picture.", portrait: "Magnify the eyes to check that they're sharp." }, ["portrait"]],
+    ["bin", "Erase button", "Deletes the picture on the screen, after asking.", { all: "It can't be undone. Better to sort them on the computer." }],
+    ["screen", "Back screen", "Menus, pictures, Live View and the Quick Control screen.", { all: "Don't judge brightness by it. Trust the histogram." }],
+    ["stick", "Joystick", "Eight directions, and it presses in. Moves the focus point, scrolls round a magnified picture, and opens the Quick Control screen.", { all: "Press it straight in to change almost anything on the back screen.", video: "Moves the focus frame in Live View." }, ["video"]],
+    ["dial", "Quick Control dial", "The big wheel. Sets exposure compensation, and the aperture in M. Moves through menus and pictures.", { all: "For exposure compensation, the power switch must be on the top line.", video: "Sets the aperture in M. Avoid turning it while filming, because it shows and clicks." }],
+    ["set", "SET button", "Chooses in menus. Starts and stops video in Live View.", { all: "It can do another job while shooting. See C.Fn IV-3.", video: "Press to start filming, and again to stop." }, ["video"]],
+    ["power", "Power switch", "OFF, ON, and a line above. The line means on, with the Quick Control dial working too.", { all: "Leave it on the top line." }],
+    ["afon", "AF-ON button", "Focuses, the same as a half-press.", { all: "Lets you focus with your thumb.", wildlife: "Some prefer it for following animals. See C.Fn IV-1.", video: "Focuses while filming, but it hunts and may be heard. Better to press it before you start." }, ["video"]],
+    ["star", "\u2731 AE lock button", "Holds the exposure so that you can move the camera. Also makes pictures smaller when you look at them.", { all: "Aim at the right brightness, press it, then recompose.", landscape: "Point down at the land, press it, tilt back up and shoot.", portrait: "With light behind them, fill the frame with the face, press it, step back and shoot." }, ["portrait", "landscape"]],
+    ["point", "AF point and magnify button", "Press, then use the joystick to choose the focus point. When viewing, it magnifies.", { all: "Pressing the joystick in afterwards jumps to the centre point.", closeup: "In Live View it magnifies to 5x, then 10x." }, ["closeup"]],
+    ["finder", "Viewfinder and dioptre knob", "The little knob at the top right of the eyepiece sharpens the view for your eyesight.", { all: "Turn it until the focus points look crisp. Do it once, without looking at the scene.", nightT: "Cover the eyepiece during long pictures, so that stray light stays out." }],
+  ] },
+  { id: "front", name: "Front and sides", parts: [
+    ["release", "Lens release button", "Hold it in and turn the lens to take it off. Red dot to red dot to put it back.", { all: "Point the camera down while you change lenses, to keep dust out." }],
+    ["dof", "Depth-of-field preview", "The small plain button below the lens release. Closes the lens to your chosen aperture, so that you see what will be sharp. The view goes darker.", { all: "Works best with bright light.", group: "Check that both rows look sharp.", landscape: "Check that the foreground looks sharp.", closeup: "Shows how little is in focus this close." }, ["group", "landscape", "closeup"]],
+    ["timerLamp", "Self-timer lamp and remote sensor", "Blinks while the timer counts down. Also receives a small infrared remote.", { all: "A cheap remote saves running back.", group: "Watch it: it blinks faster just before the picture." }],
+    ["mic", "Built-in microphone", "Records sound with video, in mono.", { all: "It also hears the lens, the dials and your hands.", video: "Fine for a record of the day. Plug in a microphone for speech." }, ["video"]],
+    ["grip", "Card door", "On the right-hand side, by the grip. Takes a CompactFlash card.", { all: "Wait for the red light by the door to go out before you open it.", video: "Use a card that writes at 8 MB a second or faster, or filming may stop." }],
+    ["ports1", "Left covers: mic, remote, flash", "A 3.5 mm microphone socket, the three-pin wired remote socket, and the round studio flash socket.", { all: "A wired remote beats the 2 s timer on a tripod.", nightT: "A wired remote lets you lock the shutter open in B.", video: "Plug a microphone in here." }],
+    ["ports2", "Left covers: HDMI, USB, AV", "Mini HDMI for a TV or monitor, USB for the computer, and the older AV lead.", { all: "A card reader copies pictures much faster than USB.", video: "HDMI feeds a bigger screen for focusing." }],
+    ["battery", "Battery door", "Underneath the grip. Takes an LP-E6 battery.", { all: "Expect about 850 pictures on a charge in mild weather, and fewer in the cold.", video: "Video and Live View empty it quickly. Take a spare." }],
+  ] },
+  { id: "lens", name: "Lens", parts: [
+    ["focus", "Focus ring", "The wide ring at the front. Focuses by hand, even with the switch on AF once One-Shot has locked.", { all: "Half-press, then turn it to fine-tune.", video: "Turn it slowly while filming to move the focus from one thing to another." }, ["video"]],
+    ["window", "Distance window", "Shows the distance it's focused at, in metres and feet.", { all: "Useful for setting focus in the dark." }],
+    ["lensAf", "AF/MF switch", "AF: the camera focuses. MF: only you do.", { all: "If it won't focus at all, check here first." }],
+    ["is", "STABILIZER switch", "Steadies the view while you half-press, by up to three stops.", { all: "ON in your hands, OFF on a tripod.", video: "ON hand-held. The microphone may hear it humming." }],
+    ["zoom", "Zoom ring", "The ring nearest the camera. 24 mm is wide, 105 mm is close.", { all: "Zoom first, then focus.", video: "Avoid zooming while filming. It's hard to do smoothly." }],
+    ["filter", "Filter thread", "Takes 77 mm screw-in filters.", { all: "A clear filter protects the glass.", landscape: "A slim polariser deepens skies and cuts glare from water.", video: "An ND filter lets you keep a slow shutter in bright light." }, ["landscape", "video"]],
+  ] },
+];
+export const PARTS = PLACES.flatMap(p => p.parts.map(([id, name, what, use, key = []]) => ({ id, name, what, use, key, place: p })));

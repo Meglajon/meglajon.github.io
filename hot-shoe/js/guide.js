@@ -33,7 +33,9 @@ export const SETTINGS = {
     { t: "Press and let go of *ISO\u00B7flash*.", p: "iso" }, { t: `Turn the *Quick Control dial* until it shows *${v}*.`, p: quick, view: "back" }],
     note: "This only matters with a Speedlite fitted, and your phone is sitting where it goes." }) },
 
-  af: { name: "AF mode", short: "AF mode", qc: true, steps: v => ({ ...button("top", "afdrive", "AF\u00B7DRIVE", main, "Main dial", camText[v] || v), note: "Second button from the left. The lens switch has to be on AF for this to change." }) },
+  af: { name: "AF mode", short: "AF mode", qc: true, steps: (v, s) => s.video ? { view: "both", steps: [
+    { t: "Press the *Live View button* so that the picture shows on the back.", p: "liveview", view: "back" }, { t: `Press *AF\u00B7DRIVE*, then turn the *Main dial* to *${v}*.`, p: "afdrive" },
+    { t: "Move the frame with the *joystick* and hold *AF-ON* until it turns green.", p: "afon", view: "back" }], note: "Do this before you start filming. Focusing during a clip hunts, and can be heard." } : ({ ...button("top", "afdrive", "AF\u00B7DRIVE", main, "Main dial", camText[v] || v), note: "Second button from the left. The lens switch has to be on AF for this to change." }) },
 
   point: { name: "AF point", short: "AF point", qc: true, steps: v => ({ view: "back", steps: [
     { t: "Press and let go of the *AF point button*, at the top right under your thumb.", p: "point" },
@@ -82,6 +84,21 @@ export const SETTINGS = {
   zoom: { name: "Zoom", short: "Zoom", steps: v => ({ view: "lens", steps: [{ t: `Turn the *zoom ring*, nearest the camera, until *${v.replace(" mm", "")}* meets the mark.`, p: "zoom" }],
     note: "Zoom first, then focus. Zooming afterwards can shift the focus." }) },
 
+  movie: { name: "Live View for movies", short: "Live View", steps: v => ({ view: "back", steps: [
+    { t: "Press *MENU*, go to the second yellow tab and open *Live View/Movie func. set.*", p: "menu" },
+    { t: `Open *LV func. setting* with SET and choose *${v}*.`, p: "dial" }, { t: v === "Stills only" ? "Choose *Exposure simulation* and press *SET*." : "Then choose *Movie display* and press *SET*.", p: "set" }],
+    note: v === "Stills only" ? "The camera can't film like this." : "Without Movie display, the camera ignores your M settings while it films." }) },
+
+  size: { name: "Movie size", short: "Movie size", steps: v => ({ view: "back", steps: [
+    { t: "Press *MENU*, go to the second yellow tab and set *Video system* to *PAL*. That gives 25 frames a second.", p: "menu" },
+    { t: `Open *Live View/Movie func. set.*, then *Movie rec. size*, and choose *${v.startsWith("1080") ? "1920x1080" : "640x480"}*.`, p: "dial" }, { t: "Press *SET*.", p: "set" }],
+    note: "Only 24 and 30 on offer? It's set to NTSC. No 25 at all? The camera needs firmware 2.0.4 or newer." }) },
+
+  sound: { name: "Sound recording", short: "Sound", steps: v => ({ view: "back", steps: [
+    { t: "Press *MENU*, go to the second yellow tab and open *Live View/Movie func. set.*", p: "menu" },
+    { t: `Open *Sound recording* with SET and choose *${v}*.${v === "Manual" ? " Turn the *Quick Control dial* until loud parts reach about 12." : ""}`, p: "dial" }, { t: "Press *SET*.", p: "set" }],
+    note: "The built-in microphone hears your hands and the lens. A plug-in one is a big step up." }) },
+
   dist: { name: "Subject distance", short: "Distance", steps: () => ({ view: "lens", auto: true, steps: [{ t: "There's nothing to set. Tell the app roughly how far away your subject is and it works out how much will be sharp.", p: "focus" }] }) },
 };
 
@@ -91,6 +108,9 @@ const camText = { "One-Shot": "ONE SHOT", "AI Focus": "AI FOCUS", "AI Servo": "A
 
 /* The other way in: everything marked qc can be changed on the back screen, which is
    handy when the phone is in the way of the top buttons. */
+/* While filming, these take the place of settings that don't apply */
+export const VIDEO_SWAP = { metering: "movie", drive: "sound", quality: "size" };
+
 export function backScreenSteps(key, v) {
   const what = SETTINGS[key].name, shown = key === "tv" ? dialText(v) : key === "av" ? v.slice(2) : v;
   return { view: "back", steps: [

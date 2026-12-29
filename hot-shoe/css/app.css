@@ -178,3 +178,46 @@ dialog { width: 100%; height: 100%; max-width: none; max-height: none; border: 0
   #sheet[open] { grid-template: "top" auto "pic" minmax(120px, 36%) "body" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
   .pic.two { flex-direction: row; } .pic.two svg { width: 50%; }
 }
+
+/* ---------------- the second screen: buttons and menus */
+#toGuide { flex: none; margin-top: auto; min-height: 42px; border-radius: 8px; background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); font-weight: 700; font-size: 18px; }
+#gnav, #gpane { display: none; }
+.guide #meter, .guide #screen, .guide #lens { display: none; }
+.guide #gnav { grid-area: meter; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; scrollbar-width: thin; padding-right: 3px; }
+.guide #gpane { grid-area: screen / screen / lens / lens; display: block; overflow-y: auto; background: var(--panel); border-radius: 10px; padding: 8px 12px 16px; outline: 0; }
+#gnav button { flex: none; display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 11px; border-radius: 7px; font-weight: 600; font-size: 18px; text-align: left; background: var(--panel); }
+#gnav button[aria-current=true] { background: var(--ink); color: var(--bg); }
+#gnav .gback { background: var(--hot); color: var(--hot-ink); font-weight: 700; justify-content: center; position: sticky; top: 0; z-index: 1; }
+#gnav h2 { margin: 7px 0 0 3px; font-size: 16px; color: var(--soft); font-weight: 600; }
+.sw-tab { flex: none; display: inline-flex; align-items: flex-end; justify-content: center; gap: 2px; width: 20px; height: 18px; padding-bottom: 3px; border-radius: 4px 4px 0 0; vertical-align: -2px; }
+.sw-tab u { width: 3px; height: 3px; border-radius: 50%; background: #fff; }
+#gpane h2 { margin: 0; font-size: 25px; line-height: 1.1; }
+#gpane h3 { margin: 18px 0 0; font-size: 21px; }
+#gpane .lead { margin: 2px 0 7px; color: var(--soft); max-width: 68ch; } #gpane .end { margin-top: 16px; }
+.r { margin-bottom: 4px; border-radius: 7px; background: var(--cell); overflow: hidden; scroll-margin: 4px; }
+.r.open { box-shadow: inset 0 0 0 2px var(--hot); }
+.rt { display: flex; }
+.rh { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 11px; text-align: left; font-size: 18px; line-height: 1.1; }
+.rl { flex: 1 1 52%; font-weight: 600; } .rv { flex: 0 1 auto; max-width: 48%; text-align: right; color: var(--hot); font-weight: 600; }
+.rn { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--panel); display: grid; place-items: center; font-weight: 700; font-size: 15px; } .open .rn { background: var(--hot); color: var(--hot-ink); }
+.tick { flex: none; width: 48px; display: grid; place-items: center; border-left: 1px solid var(--line); }
+.tick::before { content: ""; width: 24px; height: 24px; border-radius: 6px; box-shadow: inset 0 0 0 2px var(--soft); }
+.tick.on::before { background: var(--ok); box-shadow: none; } .tick.on { position: relative; } .tick.on::after { content: ""; position: absolute; width: 13px; height: 6px; border: solid var(--bg); border-width: 0 0 3px 3px; rotate: -45deg; translate: 0 -2px; }
+.rb { padding: 0 13px 13px; } .rb p { margin: 2px 0 8px; max-width: 64ch; } .rb .tip { padding: 7px 10px; border-radius: 7px; background: var(--panel); } .rb .plain { background: var(--panel); margin-bottom: 8px; }
+.rb dl { margin: 0 0 10px; display: grid; grid-template-columns: minmax(80px, auto) minmax(0, 1fr); gap: 4px 14px; } .rb dt { font-weight: 700; max-width: 190px; } .rb dd { margin: 0; color: var(--soft); }
+.rb .steps { font-size: 18px; border-top: 1px solid var(--line); padding-top: 9px; }
+.guide #gpane.place { display: grid; grid-template-columns: 52% minmax(0, 1fr); gap: 10px; overflow: hidden; padding: 6px; }
+.map { display: grid; place-items: center; min-height: 0; } .map svg { width: 100%; height: 100%; max-height: 100%; }
+.list { overflow-y: auto; min-height: 0; } .list .rb { padding-inline: 11px; }
+.cam .num { cursor: pointer; } .cam .num circle { fill: var(--ink); } .cam .num .touch { fill: transparent; } .cam .num text { fill: var(--bg); font-size: 15px; font-weight: 700; } .cam .num.sel circle:not(.touch) { fill: var(--hot); } .cam .num.sel text { fill: var(--hot-ink); }
+.cam .rim { fill: none; stroke: var(--ring); stroke-width: 4; }
+.cam g[data-p] { cursor: pointer; }
+@media (orientation: landscape) and (max-width: 960px) { #shots button { padding: 0 7px; font-size: 17px; } #support button { padding: 0 8px; font-size: 17px; } }
+@media (orientation: landscape) and (max-height: 350px) { #toGuide { min-height: 36px; } #sayMore { display: none; } }
+@media (orientation: portrait) {
+  #toGuide { grid-column: 1 / -1; min-height: 48px; margin: 0; } #meter { grid-template: "f r" auto "f s" 1fr / 56% minmax(0, 1fr); }
+  .guide #app { height: 100%; grid-template: "head" auto "meter" auto "screen" minmax(0, 1fr) / minmax(0, 1fr); }
+  .guide #gnav { flex-direction: row; overflow-x: auto; padding: 0; scrollbar-width: none; } #gnav h2 { display: none; } #gnav .gback { left: 0; top: auto; } #gnav button { min-height: 44px; white-space: nowrap; }
+  .guide #gpane { grid-area: screen; }
+  .guide #gpane.place { grid-template: 38% minmax(0, 1fr) / minmax(0, 1fr); }
+}

@@ -52,6 +52,10 @@ assert.equal(known("group", false, 12), "f/8 1/125 ISO 200");
 assert.equal(known("wildlife", false, 12), "f/4 1/1000 ISO 400");
 assert.equal(known("everyday", false, 5), "f/4 1/125 ISO 6400");
 
+// video holds 1/50 and follows the light with aperture and ISO
+{ const q = SHOTS.find(x => x.id === "video"), film = ev => { const r = solve({ ev, p: q, slowest: 17, lock: { tv: q.fixTv } }); return `${fmtAv(r.av)} ${fmtTv(r.tv)} ISO ${fmtSv(r.sv)}`; };
+  assert.equal(film(12), "f/9 1/50 ISO 100"); assert.equal(film(8), "f/5.6 1/50 ISO 640"); assert.equal(film(5), "f/4 1/50 ISO 2500"); }
+
 // depth of field, against the usual tables: 50 mm f/8 at 3 m, and the 24 mm f/11 hyperfocal distance
 const d = depthOfField(50, 8, 3);
 assert.ok(Math.abs(d.near - 2.33) < 0.03 && Math.abs(d.far - 4.2) < 0.1, JSON.stringify(d));
